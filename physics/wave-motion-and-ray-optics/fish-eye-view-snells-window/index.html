@@ -597,7 +597,7 @@
                             rtPixelIndices.push((py * RT_SIZE + px) * 4);
                             rtRayDx.push(sinT * cosP);
                             rtRayDy.push(cosT);
-                            rtRayDz.push(sinT * sinP);
+                            rtRayDz.push(-sinT * sinP); // screen down = world -Z: true upward (mirrored) view
                             rtRayRho.push(rho);
                         }
                     }
@@ -1094,7 +1094,7 @@
                 // Interactive Ray Probe Reticle
                 const probeRho = state.probeThetaDeg / 90;
                 const px = fCx + Math.cos(state.probePhi) * probeRho * fR;
-                const py = fCy + Math.sin(state.probePhi) * probeRho * fR;
+                const py = fCy - Math.sin(state.probePhi) * probeRho * fR; // mirrored: +Z is at the top
 
                 // Connecting radial line from zenith to probe
                 fCtx.beginPath();
@@ -1136,8 +1136,8 @@
                 fCtx.fillStyle = 'rgba(148, 163, 184, 0.82)';
                 fCtx.textAlign = 'center';
                 fCtx.textBaseline = 'middle';
-                fCtx.fillText('BACK (-Z)', fCx, fCy - fR - 12);
-                fCtx.fillText('FRONT (+Z)', fCx, fCy + fR + 12);
+                fCtx.fillText('FRONT (+Z)', fCx, fCy - fR - 12);
+                fCtx.fillText('BACK (-Z)', fCx, fCy + fR + 12);
                 fCtx.textAlign = 'right';
                 fCtx.fillText('LEFT', fCx - fR - 8, fCy);
                 fCtx.textAlign = 'left';
@@ -1766,7 +1766,7 @@
                 const rho = Math.min(82 / 90, Math.hypot(dx, dy) / Math.max(1, fR));
                 state.probeThetaDeg = rho * 90;
                 if (rho > 0.01) {
-                    state.probePhi = Math.atan2(dy, dx);
+                    state.probePhi = Math.atan2(-dy, dx); // mirrored: screen up = world +Z
                 }
             }
 
