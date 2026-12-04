@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../../../assets/sim-early.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Refraction and Total Internal Reflection · PhySim</title>
+    <link rel="stylesheet" href="../../../assets/vendor/tailwind.css">
+    <link rel="stylesheet" href="../../../assets/vendor/inter/inter.css">
+    <style>
+        :root {
+            --bg-outer: #030712;
+            --bg-canvas: #0b1120;
+            --bg-panel: #0f172a;
+            --border-subtle: rgba(148, 163, 184, 0.16);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background-color: var(--bg-outer);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Strict 16:9 container that scales cleanly to fit any viewport without scrollbars */
+        #app-frame {
+            aspect-ratio: 16 / 9;
+            width: min(100vw, calc(100vh * 16 / 9));
+            height: min(100vh, calc(100vw * 9 / 16));
+            background-color: var(--bg-canvas);
+            border: 1px solid rgba(56, 189, 248, 0.18);
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.04);
+            display: flex;
+            overflow: hidden;
+            position: relative;
+            container-type: size;
+        }
+
+        .font-mono-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Custom sleek range sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 5px;
+            background: #1e293b;
+            border-radius: 999px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 2px solid #0f172a;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+            cursor: pointer;
+            transition: transform 0.12s ease, background-color 0.12s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.18);
+            background: #7dd3fc;
+        }
+
+        input[type="range"].slider-amber::-webkit-slider-thumb {
+            background: #f59e0b;
+            box-shadow: 0 0 8px rgba(245, 158, 11, 0.65);
+        }
+
+        input[type="range"].slider-rose::-webkit-slider-thumb {
+            background: #fb7185;
+            box-shadow: 0 0 8px rgba(251, 113, 133, 0.65);
+        }
+
+        /* Custom compact scrollbar fallback if extreme zoom occurs, though designed not to scroll */
+        #control-panel {
+            scrollbar-width: thin;
+            scrollbar-color: #334155 transparent;
+        }
+
+        /* Responsive typography scaling inside 16:9 container */
+        .panel-root {
+            font-size: clamp(9.5px, 1.45cqh, 13px);
+        }
+
+        .panel-title {
+            font-size: clamp(10px, 1.55cqh, 13.5px);
+        }
+
+        .readout-big {
+            font-size: clamp(12px, 2.05cqh, 18px);
+        }
+
+        .btn-pill {
+            transition: all 0.14s ease;
+        }
+        .btn-pill:active {
+            transform: scale(0.96);
+        }
+
+        /* Status badge pulse for TIR */
+        @keyframes tirPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.45); }
+            50% { box-shadow: 0 0 18px 4px rgba(244, 63, 94, 0.35); }
+        }
+        .tir-pulse {
+            animation: tirPulse 1.8s infinite ease-in-out;
+        }
+
+        /* Desktop: keep the drag hint clear of the site's "All sims" button */
+        @media (min-width: 901px) { #drag-hint { left: 104px; } }
+
+        /* =====================================================================
+           PHONE / NARROW-SCREEN LAYOUT (≤ 900 px): the 16:9 frame becomes a
+           scrolling page — optical bench on top (4:5, so the protractor clears
+           the title), controls stacked below at readable sizes.
+           ===================================================================== */
+        @media (max-width: 900px) {
+            html, body { width: auto; height: auto; overflow: auto; display: block; }
+            #app-frame { width: 100%; height: auto; aspect-ratio: auto; flex-direction: column; container-type: normal; border: 0; border-radius: 0; box-shadow: none; }
+            #canvas-container { width: 100%; height: auto; aspect-ratio: 4 / 5; max-height: 640px; flex: none; }
+            #canvas-container h1 { font-size: 12px; }
+            #ray-legend { top: auto; bottom: 54px; left: 8px; right: 8px; justify-content: center; flex-wrap: wrap; gap: 4px 10px; }
+            #drag-hint { left: 8px; right: 8px; bottom: 6px; text-align: center; white-space: normal; }
+
+            #control-panel { width: 100%; height: auto; overflow: visible; border-left: 0; border-top: 1px solid rgba(30, 41, 59, 0.9); padding: 12px 12px 64px; gap: 12px; justify-content: flex-start; }
+            #control-panel section { padding: 12px; }
+            .panel-root { font-size: 13px; }
+            .panel-title { font-size: 12px; }
+            .readout-big { font-size: 18px; }
+            #control-panel button, #control-panel select { padding-top: 8px; padding-bottom: 8px; }
+            #control-panel .grid { gap: 8px; }
+            #control-panel input[type="range"] { height: 6px; min-height: 0; margin: 10px 0; }
+            #control-panel input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; }
+            #control-panel input[type="checkbox"] { width: 18px; height: 18px; }
+            #control-panel label.flex { padding: 4px 0; }
+        }
+    </style>
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/sim.css">
+</head>
+<body>
+    <!-- Strict 16:9 Application Frame -->
+    <div id="app-frame" class="rounded-lg">
+
+        <!-- LEFT AREA (~70%): High-DPI Optical Bench Canvas -->
+        <div id="canvas-container" class="relative w-[70%] h-full bg-[#0b1120] overflow-hidden">
+            <canvas id="optical-canvas" class="block w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+
+            <!-- Top-Left Title & Live Optical Mode Badge -->
+            <div class="pointer-events-none absolute top-3 left-3.5 flex flex-col gap-1.5">
+                <div class="flex items-center gap-2">
+                    <span class="inline-block w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]"></span>
+                    <h1 class="text-xs sm:text-sm font-bold tracking-wide text-slate-100 uppercase">
+                        Refraction &amp; Total Internal Reflection
+                    </h1>
+                </div>
+                <div id="status-badge" class="inline-flex items-center gap-1.5 w-fit px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide border backdrop-blur-md transition-colors duration-200 bg-sky-500/15 border-sky-400/40 text-sky-300">
+                    <span id="status-dot" class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+                    <span id="status-text">Refraction + Partial Reflection</span>
+                </div>
+            </div>
+
+            <!-- Top-Right Compact Legend -->
+            <div id="ray-legend" class="pointer-events-none absolute top-3 right-3.5 flex items-center gap-3 px-2.5 py-1 rounded-md bg-slate-900/75 border border-slate-700/60 backdrop-blur-sm text-[10px] font-medium text-slate-300">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-[#ff2a2a] shadow-[0_0_6px_#ff2a2a]"></span>Incident</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-[#ff2a2a]/70 shadow-[0_0_6px_#ff2a2a]"></span>Refracted (T%)</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-[#ff2a2a]/45 shadow-[0_0_6px_#ff2a2a]"></span>Reflected (R%)</span>
+            </div>
+
+            <!-- Bottom-Left Interactive Hint -->
+            <div id="drag-hint" class="pointer-events-none absolute bottom-2.5 left-3.5 text-[10px] text-slate-400/90 bg-slate-900/60 px-2.5 py-1 rounded-md border border-slate-800/80">
+                Drag the <span class="text-rose-400 font-semibold">Laser Pointer</span> 360° around the block &bull; Curved entry is always radial (0° incidence)
+            </div>
+        </div>
+
+        <!-- RIGHT AREA (~30%): Classroom Control Panel -->
+        <aside id="control-panel" class="panel-root w-[30%] h-full bg-[#0f172a] border-l border-slate-800/90 flex flex-col justify-between p-[1.4cqh] gap-[1.1cqh] overflow-y-auto">
+
+            <!-- 1. Classroom Presets -->
+            <section class="bg-slate-900/80 border border-slate-800 rounded-lg p-[1.1cqh]">
+                <div class="flex items-center justify-between mb-[0.7cqh]">
+                    <span class="panel-title font-semibold uppercase tracking-wider text-slate-400">Classroom Presets</span>
+                </div>
+                <div class="grid grid-cols-2 gap-[0.6cqh]">
+                    <button data-preset="tir-glass-air" class="preset-btn btn-pill px-2 py-[0.6cqh] rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-200 font-medium text-left truncate">
+                        TIR (Glass &rarr; Air)
+                    </button>
+                    <button data-preset="refract-air-glass" class="preset-btn btn-pill px-2 py-[0.6cqh] rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-200 font-medium text-left truncate">
+                        Refract (Air &rarr; Glass)
+                    </button>
+                    <button data-preset="water-air" class="preset-btn btn-pill px-2 py-[0.6cqh] rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-200 font-medium text-left truncate">
+                        Water &rarr; Air
+                    </button>
+                    <button data-preset="diamond-water" class="preset-btn btn-pill px-2 py-[0.6cqh] rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-200 font-medium text-left truncate">
+                        Diamond &rarr; Water
+                    </button>
+                </div>
+            </section>
+
+            <!-- 2. Refractive Indices (Both Media) -->
+            <section class="bg-slate-900/80 border border-slate-800 rounded-lg p-[1.1cqh] flex flex-col gap-[1cqh]">
+                <!-- Semi-Circular Block -->
+                <div>
+                    <div class="flex items-center justify-between mb-[0.4cqh]">
+                        <label for="slider-n-block" class="font-semibold text-cyan-300 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-sm bg-cyan-400/70 border border-cyan-300"></span>
+                            Semi-Circular Block (n<sub>block</sub>)
+                        </label>
+                        <span id="val-n-block" class="font-mono-num font-bold text-cyan-200 bg-cyan-950/70 px-1.5 py-0.5 rounded border border-cyan-800/60">1.52</span>
+                    </div>
+                    <input id="slider-n-block" type="range" min="1.00" max="2.50" step="0.01" value="1.52">
+                    <div class="flex items-center justify-between mt-[0.5cqh] gap-1">
+                        <select id="select-n-block" class="w-full bg-slate-800/90 border border-slate-700 rounded px-1.5 py-[0.35cqh] text-slate-200 outline-none focus:border-cyan-400 cursor-pointer">
+                            <option value="1.00">Air (1.00)</option>
+                            <option value="1.33">Water (1.33)</option>
+                            <option value="1.49">Acrylic (1.49)</option>
+                            <option value="1.52" selected>Crown Glass (1.52)</option>
+                            <option value="1.65">Flint Glass (1.65)</option>
+                            <option value="2.42">Diamond (2.42)</option>
+                            <option value="custom">Custom Material</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-800/90"></div>
+
+                <!-- Surrounding Medium -->
+                <div>
+                    <div class="flex items-center justify-between mb-[0.4cqh]">
+                        <label for="slider-n-env" class="font-semibold text-indigo-300 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-sm bg-indigo-400/50 border border-indigo-300"></span>
+                            Surrounding Medium (n<sub>env</sub>)
+                        </label>
+                        <span id="val-n-env" class="font-mono-num font-bold text-indigo-200 bg-indigo-950/70 px-1.5 py-0.5 rounded border border-indigo-800/60">1.00</span>
+                    </div>
+                    <input id="slider-n-env" type="range" min="1.00" max="2.50" step="0.01" value="1.00" class="slider-amber">
+                    <div class="flex items-center justify-between mt-[0.5cqh] gap-1">
+                        <select id="select-n-env" class="w-full bg-slate-800/90 border border-slate-700 rounded px-1.5 py-[0.35cqh] text-slate-200 outline-none focus:border-indigo-400 cursor-pointer">
+                            <option value="1.00" selected>Air (1.00)</option>
+                            <option value="1.33">Water (1.33)</option>
+                            <option value="1.49">Acrylic (1.49)</option>
+                            <option value="1.52">Crown Glass (1.52)</option>
+                            <option value="1.65">Flint Glass (1.65)</option>
+                            <option value="2.42">Diamond (2.42)</option>
+                            <option value="custom">Custom Material</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Incident Angle & Quick Actions -->
+            <section class="bg-slate-900/80 border border-slate-800 rounded-lg p-[1.1cqh]">
+                <div class="flex items-center justify-between mb-[0.4cqh]">
+                    <label for="slider-angle" class="font-semibold text-rose-300">Incident Angle (&theta;<sub>i</sub>)</label>
+                    <span id="val-angle" class="font-mono-num font-bold text-rose-200 bg-rose-950/60 px-1.5 py-0.5 rounded border border-rose-800/60">35.0&deg;</span>
+                </div>
+                <input id="slider-angle" type="range" min="0" max="89.5" step="0.1" value="35.0" class="slider-rose">
+                <div class="grid grid-cols-2 gap-[0.6cqh] mt-[0.8cqh]">
+                    <button id="btn-flip-side" class="btn-pill px-2 py-[0.6cqh] rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold flex items-center justify-center gap-1">
+                        <span>&#8645;</span> Flip Side
+                    </button>
+                    <button id="btn-snap-critical" class="btn-pill px-2 py-[0.6cqh] rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 font-semibold disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center gap-1">
+                        <span>&#8982;</span> Snap to &theta;<sub>c</sub>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 4. Live Physics Readout Card -->
+            <section class="bg-slate-950/90 border border-slate-700/80 rounded-lg p-[1.1cqh] flex flex-col gap-[0.8cqh]">
+                <div class="grid grid-cols-3 gap-[0.5cqh] text-center">
+                    <div class="bg-slate-900/90 rounded-md p-[0.55cqh] border border-slate-800">
+                        <div class="text-[0.85em] text-slate-400">Incident &theta;<sub>i</sub></div>
+                        <div id="readout-ti" class="readout-big font-mono-num font-bold text-rose-400">35.0&deg;</div>
+                    </div>
+                    <div class="bg-slate-900/90 rounded-md p-[0.55cqh] border border-slate-800">
+                        <div class="text-[0.85em] text-slate-400">Refracted &theta;<sub>r</sub></div>
+                        <div id="readout-tr" class="readout-big font-mono-num font-bold text-sky-400">59.4&deg;</div>
+                    </div>
+                    <div class="bg-slate-900/90 rounded-md p-[0.55cqh] border border-slate-800">
+                        <div class="text-[0.85em] text-slate-400">Critical &theta;<sub>c</sub></div>
+                        <div id="readout-tc" class="readout-big font-mono-num font-bold text-amber-400">41.8&deg;</div>
+                    </div>
+                </div>
+
+                <!-- Live Snell's Law Formula -->
+                <div class="bg-slate-900/70 rounded px-2 py-[0.55cqh] border border-slate-800/90 text-center">
+                    <div class="text-[0.8em] uppercase tracking-wider text-slate-500 mb-0.5">Snell's Law: n<sub>1</sub> sin(&theta;<sub>i</sub>) = n<sub>2</sub> sin(&theta;<sub>r</sub>)</div>
+                    <div id="readout-snell" class="font-mono-num text-[0.95em] font-semibold text-slate-200 truncate">
+                        1.50 sin(35.0&deg;) = 1.00 sin(59.4&deg;)
+                    </div>
+                </div>
+
+                <!-- Fresnel Intensity Bars -->
+                <div class="flex flex-col gap-[0.45cqh]">
+                    <div class="flex items-center gap-2">
+                        <span class="w-[5.2em] text-red-300 font-medium">Reflected</span>
+                        <div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="bar-reflect" class="h-full bg-[#ff2a2a] rounded-full transition-all duration-75" style="width: 8%;"></div>
+                        </div>
+                        <span id="val-reflect" class="w-[3.8em] text-right font-mono-num font-semibold text-red-300">8.0%</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-[5.2em] text-red-200/80 font-medium">Refracted</span>
+                        <div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="bar-refract" class="h-full bg-red-400/80 rounded-full transition-all duration-75" style="width: 92%;"></div>
+                        </div>
+                        <span id="val-refract" class="w-[3.8em] text-right font-mono-num font-semibold text-red-200/90">92.0%</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. Visual Overlays -->
+            <section class="bg-slate-900/80 border border-slate-800 rounded-lg p-[1.1cqh]">
+                <div class="panel-title font-semibold uppercase tracking-wider text-slate-400 mb-[0.6cqh]">Visual Overlays</div>
+                <div class="grid grid-cols-2 gap-x-2 gap-y-[0.55cqh]">
+                    <label class="flex items-center gap-1.5 cursor-pointer text-slate-200 hover:text-white">
+                        <input id="toggle-protractor" type="checkbox" checked class="accent-sky-400 w-3.5 h-3.5 rounded cursor-pointer">
+                        <span>Protractor</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer text-slate-200 hover:text-white">
+                        <input id="toggle-angles" type="checkbox" checked class="accent-sky-400 w-3.5 h-3.5 rounded cursor-pointer">
+                        <span>Angles &amp; Normal</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer text-slate-200 hover:text-white">
+                        <input id="toggle-critical" type="checkbox" checked class="accent-amber-400 w-3.5 h-3.5 rounded cursor-pointer">
+                        <span>Critical Guide</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer text-slate-200 hover:text-white">
+                        <input id="toggle-wavefronts" type="checkbox" class="accent-rose-400 w-3.5 h-3.5 rounded cursor-pointer">
+                        <span>Wavefronts</span>
+                    </label>
+                </div>
+            </section>
+        </aside>
+    </div>
+
+    <script>
+        /**
+         * Refraction & Total Internal Reflection Optical Lab
+         * Self-contained high-DPI HTML5 Canvas simulation with Fresnel physics & animated wavefronts.
+         */
+        (() => {
+            // =========================================================================
+            // 1. STATE & CONSTANTS
+            // =========================================================================
+            const DEG = Math.PI / 180;
+            const RAD = 180 / Math.PI;
+            const CRITICAL_TOLERANCE_DEG = 0.32;
+
+            const MATERIALS = {
+                "1.00": "Air",
+                "1.33": "Water",
+                "1.49": "Acrylic",
+                "1.52": "Crown Glass",
+                "1.65": "Flint Glass",
+                "2.42": "Diamond"
+            };
+
+            const LASER_RED_RGB = '255, 42, 42';
+
+            const state = {
+                nBlock: 1.52,
+                nEnv: 1.00,
+                // Polar angle phi in canvas coordinates (0 = +x, PI/2 = +y downward, 3PI/2 = -y upward)
+                // Start on curved side (bottom-left) at 35° from vertical normal: PI/2 + 35°
+                laserPhi: Math.PI / 2 + 35 * DEG,
+                isDragging: false,
+                isHoveringLaser: false,
+                overlays: {
+                    protractor: true,
+                    angles: true,
+                    critical: true,
+                    wavefronts: false
+                },
+                wavePhase: 0
+            };
+
+            // =========================================================================
+            // 2. DOM REFERENCES
+            // =========================================================================
+            const canvasContainer = document.getElementById('canvas-container');
+            const canvas = document.getElementById('optical-canvas');
+            const ctx = canvas.getContext('2d');
+
+            const sliderNBlock = document.getElementById('slider-n-block');
+            const sliderNEnv = document.getElementById('slider-n-env');
+            const selectNBlock = document.getElementById('select-n-block');
+            const selectNEnv = document.getElementById('select-n-env');
+            const valNBlock = document.getElementById('val-n-block');
+            const valNEnv = document.getElementById('val-n-env');
+
+            const sliderAngle = document.getElementById('slider-angle');
+            const valAngle = document.getElementById('val-angle');
+            const btnFlipSide = document.getElementById('btn-flip-side');
+            const btnSnapCritical = document.getElementById('btn-snap-critical');
+
+            const readoutTi = document.getElementById('readout-ti');
+            const readoutTr = document.getElementById('readout-tr');
+            const readoutTc = document.getElementById('readout-tc');
+            const readoutSnell = document.getElementById('readout-snell');
+            const barReflect = document.getElementById('bar-reflect');
+            const barRefract = document.getElementById('bar-refract');
+            const valReflect = document.getElementById('val-reflect');
+            const valRefract = document.getElementById('val-refract');
+
+            const statusBadge = document.getElementById('status-badge');
+            const statusDot = document.getElementById('status-dot');
+            const statusText = document.getElementById('status-text');
+
+            const toggleProtractor = document.getElementById('toggle-protractor');
+            const toggleAngles = document.getElementById('toggle-angles');
+            const toggleCritical = document.getElementById('toggle-critical');
+            const toggleWavefronts = document.getElementById('toggle-wavefronts');
+
+            // =========================================================================
+            // 3. GEOMETRY & CANVAS SIZING
+            // =========================================================================
+            let W = 800, H = 600, cx = 400, cy = 300;
+            let R_block = 200, R_protractor = 235, R_laser = 265;
+
+            function resizeCanvas() {
+                const rect = canvasContainer.getBoundingClientRect();
+                const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+                W = rect.width;
+                H = rect.height;
+                canvas.width = Math.round(W * dpr);
+                canvas.height = Math.round(H * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                cx = W * 0.5;
+                cy = H * 0.5;
+                const minDim = Math.min(W, H);
+                R_block = minDim * 0.31;
+                R_protractor = minDim * 0.375;
+                R_laser = minDim * 0.435;
+            }
+
+            window.addEventListener('resize', resizeCanvas);
+
+            // =========================================================================
+            // 4. OPTICAL PHYSICS ENGINE
+            // =========================================================================
+            function normalizePhi(phi) {
+                let p = phi % (2 * Math.PI);
+                if (p < 0) p += 2 * Math.PI;
+                return p;
+            }
+
+            /**
+             * Wraps the signed angular difference (to - from) into [-PI, PI].
+             */
+            function normalizeDiff(from, to) {
+                let d = (to - from) % (2 * Math.PI);
+                if (d > Math.PI) d -= 2 * Math.PI;
+                if (d < -Math.PI) d += 2 * Math.PI;
+                return d;
+            }
+
+            /**
+             * Computes all optical quantities for the current state:
+             * - Incident & transmitted media (n1, n2)
+             * - Incident angle thetaI, Refracted angle thetaR, Critical angle thetaC
+             * - TIR & Critical state flags
+             * - Unpolarized Fresnel Reflectance R and Transmittance T
+             * - Exact ray angles & unit vectors across all 4 quadrants
+             */
+            function computeOptics() {
+                const phi = normalizePhi(state.laserPhi);
+                const laserAngle = normalizeDiff(0, phi); // [-PI, PI]
+                // Bottom half (sin >= 0): laser is on curved side (inside block -> hits flat face)
+                // Top half (sin < 0): laser is on flat side (surrounding medium -> hits flat face)
+                const isFromBlock = Math.sin(laserAngle) >= 0;
+                const isRight = Math.cos(laserAngle) >= 0;
+                const n1 = isFromBlock ? state.nBlock : state.nEnv;
+                const n2 = isFromBlock ? state.nEnv : state.nBlock;
+
+                // Vertical normals: +PI/2 (downward) for bottom half, -PI/2 (upward) for top half
+                const normalInc = isFromBlock ? Math.PI / 2 : -Math.PI / 2;
+                const normalTrans = isFromBlock ? -Math.PI / 2 : Math.PI / 2;
+
+                // Exact signed offset from normalInc to laserAngle in [-PI, PI]
+                const incDiff = normalizeDiff(normalInc, laserAngle);
+                const thetaI = Math.min(Math.abs(incDiff), 89.5 * DEG);
+                const thetaIDeg = thetaI * RAD;
+
+                // Critical angle exists only when going from optically denser to rarer medium (n1 > n2)
+                const hasCritical = n1 > n2 + 1e-6;
+                const thetaC = hasCritical ? Math.asin(n2 / n1) : null;
+                const thetaCDeg = hasCritical ? thetaC * RAD : null;
+
+                let isTIR = false;
+                let isCritical = false;
+                let thetaR = null;
+                let thetaRDeg = null;
+                let R = 0;
+                let T = 1;
+
+                const sinThetaR = (n1 / n2) * Math.sin(thetaI);
+
+                if (hasCritical && Math.abs(thetaIDeg - thetaCDeg) <= CRITICAL_TOLERANCE_DEG) {
+                    isCritical = true;
+                    thetaR = Math.PI / 2;
+                    thetaRDeg = 90.0;
+                    R = 1.0; // Physically R -> 1 at exact critical angle
+                    T = 0.0;
+                } else if (sinThetaR >= 1.0 - 1e-9) {
+                    isTIR = true;
+                    thetaR = null;
+                    thetaRDeg = null;
+                    R = 1.0;
+                    T = 0.0;
+                } else {
+                    thetaR = Math.asin(sinThetaR);
+                    thetaRDeg = thetaR * RAD;
+
+                    // Unpolarized Fresnel equations
+                    const cosI = Math.cos(thetaI);
+                    const cosR = Math.cos(thetaR);
+                    const denomS = n1 * cosI + n2 * cosR;
+                    const denomP = n1 * cosR + n2 * cosI;
+                    const rs = denomS > 1e-9 ? (n1 * cosI - n2 * cosR) / denomS : 0;
+                    const rp = denomP > 1e-9 ? (n1 * cosR - n2 * cosI) / denomP : 0;
+                    R = 0.5 * (rs * rs + rp * rp);
+                    R = Math.max(0, Math.min(1, R));
+                    T = 1 - R;
+                }
+
+                // Exact outward ray angles from (cx, cy) valid in all 4 quadrants
+                const reflAngle = normalInc - incDiff;
+                const refrSign = incDiff >= 0 ? 1 : -1;
+                const refrAngle = thetaR !== null ? normalTrans + refrSign * thetaR : null;
+
+                // Unit vectors
+                const laserDirX = Math.cos(laserAngle);
+                const laserDirY = Math.sin(laserAngle);
+                const reflectDirX = Math.cos(reflAngle);
+                const reflectDirY = Math.sin(reflAngle);
+                const refractDirX = refrAngle !== null ? Math.cos(refrAngle) : 0;
+                const refractDirY = refrAngle !== null ? Math.sin(refrAngle) : (isFromBlock ? -1 : 1);
+
+                return {
+                    phi,
+                    laserAngle,
+                    isFromBlock,
+                    isRight,
+                    normalInc,
+                    normalTrans,
+                    incDiff,
+                    reflAngle,
+                    refrAngle,
+                    n1,
+                    n2,
+                    thetaI,
+                    thetaIDeg,
+                    hasCritical,
+                    thetaC,
+                    thetaCDeg,
+                    isTIR,
+                    isCritical,
+                    thetaR,
+                    thetaRDeg,
+                    R,
+                    T,
+                    laserDirX,
+                    laserDirY,
+                    reflectDirX,
+                    reflectDirY,
+                    refractDirX,
+                    refractDirY
+                };
+            }
+
+            // =========================================================================
+            // 5. UI SYNCHRONIZATION
+            // =========================================================================
+            function syncMaterialSelect(selectEl, nVal) {
+                const key = nVal.toFixed(2);
+                if (MATERIALS[key]) {
+                    selectEl.value = key;
+                } else {
+                    selectEl.value = 'custom';
+                }
+            }
+
+            function updateUI(opt) {
+                // Media readouts
+                valNBlock.textContent = state.nBlock.toFixed(2);
+                valNEnv.textContent = state.nEnv.toFixed(2);
+                sliderNBlock.value = state.nBlock.toFixed(2);
+                sliderNEnv.value = state.nEnv.toFixed(2);
+                syncMaterialSelect(selectNBlock, state.nBlock);
+                syncMaterialSelect(selectNEnv, state.nEnv);
+
+                // Incident angle slider
+                valAngle.textContent = `${opt.thetaIDeg.toFixed(1)}°`;
+                sliderAngle.value = opt.thetaIDeg.toFixed(1);
+
+                // Snap to critical button state
+                btnSnapCritical.disabled = !opt.hasCritical;
+
+                // Readout card
+                readoutTi.textContent = `${opt.thetaIDeg.toFixed(1)}°`;
+                if (opt.isTIR) {
+                    readoutTr.textContent = 'TIR';
+                    readoutTr.className = 'readout-big font-mono-num font-bold text-rose-400';
+                } else if (opt.isCritical) {
+                    readoutTr.textContent = '90.0°';
+                    readoutTr.className = 'readout-big font-mono-num font-bold text-amber-400';
+                } else {
+                    readoutTr.textContent = `${opt.thetaRDeg.toFixed(1)}°`;
+                    readoutTr.className = 'readout-big font-mono-num font-bold text-sky-400';
+                }
+
+                readoutTc.textContent = opt.hasCritical ? `${opt.thetaCDeg.toFixed(1)}°` : 'N/A';
+
+                // Snell's Law live equation
+                const n1Str = opt.n1.toFixed(2);
+                const n2Str = opt.n2.toFixed(2);
+                const tiStr = opt.thetaIDeg.toFixed(1);
+                if (opt.isTIR) {
+                    const lhs = (opt.n1 * Math.sin(opt.thetaI)).toFixed(2);
+                    readoutSnell.textContent = `${n1Str} sin(${tiStr}°) = ${lhs} > ${n2Str} → TIR`;
+                    readoutSnell.className = 'font-mono-num text-[0.95em] font-semibold text-rose-300 truncate';
+                } else if (opt.isCritical) {
+                    readoutSnell.textContent = `${n1Str} sin(${tiStr}°) = ${n2Str} sin(90.0°)`;
+                    readoutSnell.className = 'font-mono-num text-[0.95em] font-semibold text-amber-300 truncate';
+                } else {
+                    readoutSnell.textContent = `${n1Str} sin(${tiStr}°) = ${n2Str} sin(${opt.thetaRDeg.toFixed(1)}°)`;
+                    readoutSnell.className = 'font-mono-num text-[0.95em] font-semibold text-slate-200 truncate';
+                }
+
+                // Intensity bars
+                const rPct = opt.R * 100;
+                const tPct = opt.T * 100;
+                barReflect.style.width = `${rPct.toFixed(1)}%`;
+                barRefract.style.width = `${tPct.toFixed(1)}%`;
+                valReflect.textContent = `${rPct.toFixed(1)}%`;
+                valRefract.textContent = `${tPct.toFixed(1)}%`;
+
+                // Status badge
+                statusBadge.classList.remove('tir-pulse');
+                if (opt.isTIR) {
+                    statusBadge.className = 'inline-flex items-center gap-1.5 w-fit px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide border backdrop-blur-md transition-colors duration-200 bg-rose-500/20 border-rose-400/60 text-rose-300 tir-pulse';
+                    statusDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
+                    statusText.textContent = 'TOTAL INTERNAL REFLECTION (100% Reflected)';
+                } else if (opt.isCritical) {
+                    statusBadge.className = 'inline-flex items-center gap-1.5 w-fit px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide border backdrop-blur-md transition-colors duration-200 bg-amber-500/20 border-amber-400/60 text-amber-300';
+                    statusDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+                    statusText.textContent = `CRITICAL ANGLE (θc = ${opt.thetaCDeg.toFixed(1)}°) — Grazing Ray`;
+                } else if (Math.abs(opt.n1 - opt.n2) < 1e-4) {
+                    statusBadge.className = 'inline-flex items-center gap-1.5 w-fit px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide border backdrop-blur-md transition-colors duration-200 bg-slate-500/20 border-slate-400/40 text-slate-300';
+                    statusDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+                    statusText.textContent = 'Matched Media (n₁ = n₂) — No Bending';
+                } else {
+                    statusBadge.className = 'inline-flex items-center gap-1.5 w-fit px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide border backdrop-blur-md transition-colors duration-200 bg-sky-500/15 border-sky-400/40 text-sky-300';
+                    statusDot.className = 'w-1.5 h-1.5 rounded-full bg-sky-400';
+                    const bendDir = opt.n1 > opt.n2 ? 'Bends Away from Normal' : 'Bends Toward Normal';
+                    statusText.textContent = `Refraction (${bendDir})`;
+                }
+            }
+
+            // =========================================================================
+            // 6. CANVAS RENDERING
+            // =========================================================================
+            function getMediumColor(n, alphaBase = 0.05) {
+                // Higher refractive index -> denser cyan/blue optical glass tint
+                const t = Math.max(0, Math.min(1, (n - 1.0) / 1.5));
+                const r = Math.round(14 + t * 20);
+                const g = Math.round(116 + t * 80);
+                const b = Math.round(190 + t * 65);
+                const a = alphaBase + t * 0.24;
+                return `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
+            }
+
+            function drawBackgroundAndMedia(opt) {
+                // Base dark optical bench
+                ctx.fillStyle = '#0b1120';
+                ctx.fillRect(0, 0, W, H);
+
+                // Subtle surrounding medium tint
+                if (state.nEnv > 1.005) {
+                    ctx.fillStyle = getMediumColor(state.nEnv, 0.04);
+                    ctx.fillRect(0, 0, W, H);
+                }
+
+                // Subtle laboratory grid
+                ctx.save();
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.045)';
+                ctx.lineWidth = 1;
+                const gridStep = Math.max(24, Math.round(R_block / 6));
+                for (let x = cx % gridStep; x < W; x += gridStep) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+                }
+                for (let y = cy % gridStep; y < H; y += gridStep) {
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+                }
+                ctx.restore();
+
+                // Horizontal boundary line (subtle guide across canvas)
+                ctx.save();
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([4, 6]);
+                ctx.beginPath();
+                ctx.moveTo(0, cy);
+                ctx.lineTo(W, cy);
+                ctx.stroke();
+                ctx.restore();
+
+                // Semi-circular glass block (occupies bottom half: angle 0 to PI)
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(cx, cy, R_block, 0, Math.PI, false);
+                ctx.closePath();
+
+                // Fill with optical glass gradient
+                const grad = ctx.createRadialGradient(cx - R_block * 0.25, cy + R_block * 0.2, R_block * 0.1, cx, cy, R_block);
+                const tBlock = Math.max(0, Math.min(1, (state.nBlock - 1.0) / 1.5));
+                grad.addColorStop(0, `rgba(125, 211, 252, ${(0.08 + tBlock * 0.22).toFixed(3)})`);
+                grad.addColorStop(0.7, `rgba(56, 189, 248, ${(0.11 + tBlock * 0.25).toFixed(3)})`);
+                grad.addColorStop(1, `rgba(14, 165, 233, ${(0.16 + tBlock * 0.28).toFixed(3)})`);
+                ctx.fillStyle = grad;
+                ctx.fill();
+
+                // Crisp glass rim
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = `rgba(125, 211, 252, ${(0.45 + tBlock * 0.35).toFixed(3)})`;
+                ctx.stroke();
+
+                // Subtle specular sheen along flat top face of the block
+                ctx.beginPath();
+                ctx.moveTo(cx - R_block + 1, cy + 1);
+                ctx.lineTo(cx + R_block - 1, cy + 1);
+                ctx.strokeStyle = 'rgba(224, 242, 254, 0.45)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+                ctx.restore();
+
+                // Medium labels
+                ctx.save();
+                ctx.font = '600 11px Inter, sans-serif';
+                ctx.textAlign = 'left';
+                const envName = MATERIALS[state.nEnv.toFixed(2)] || 'Custom';
+                const blockName = MATERIALS[state.nBlock.toFixed(2)] || 'Custom';
+
+                ctx.fillStyle = 'rgba(199, 210, 254, 0.78)';
+                ctx.fillText(`Surrounding Medium: ${envName} (n = ${state.nEnv.toFixed(2)})`, 16, cy - 10);
+
+                ctx.fillStyle = 'rgba(165, 243, 252, 0.9)';
+                ctx.textAlign = 'center';
+                ctx.fillText(`Semi-Circular Block: ${blockName} (n = ${state.nBlock.toFixed(2)})`, cx, cy + R_block * 0.68);
+                ctx.restore();
+            }
+
+            function drawProtractor() {
+                if (!state.overlays.protractor) return;
+                ctx.save();
+
+                // Outer ring
+                ctx.beginPath();
+                ctx.arc(cx, cy, R_protractor, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                // Inner reference ring
+                ctx.beginPath();
+                ctx.arc(cx, cy, R_protractor - 14, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+                ctx.stroke();
+
+                ctx.font = '500 9.5px JetBrains Mono, monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                for (let deg = 0; deg < 360; deg++) {
+                    const rad = deg * DEG;
+                    // Angle from vertical normal (0° at top & bottom, 90° at left & right)
+                    const fromVert = Math.round(Math.abs(((deg + 90) % 180) - 90));
+                    const isMajor = deg % 10 === 0;
+                    const isMid = deg % 5 === 0 && !isMajor;
+
+                    const innerR = isMajor ? R_protractor - 12 : (isMid ? R_protractor - 7 : R_protractor - 4);
+                    const cosA = Math.cos(rad);
+                    const sinA = Math.sin(rad);
+
+                    ctx.beginPath();
+                    ctx.moveTo(cx + innerR * cosA, cy + innerR * sinA);
+                    ctx.lineTo(cx + R_protractor * cosA, cy + R_protractor * sinA);
+                    ctx.strokeStyle = isMajor ? 'rgba(203, 213, 225, 0.5)' : (isMid ? 'rgba(148, 163, 184, 0.3)' : 'rgba(148, 163, 184, 0.14)');
+                    ctx.lineWidth = isMajor ? 1.2 : 0.8;
+                    ctx.stroke();
+
+                    if (isMajor && deg % 30 === 0) {
+                        const labelR = R_protractor + 12;
+                        ctx.fillStyle = fromVert === 0 ? 'rgba(56, 189, 248, 0.85)' : 'rgba(148, 163, 184, 0.65)';
+                        ctx.fillText(`${fromVert}°`, cx + labelR * cosA, cy + labelR * sinA);
+                    }
+                }
+                ctx.restore();
+            }
+
+            function drawNormalAndCriticalGuide(opt) {
+                // Normal Line
+                if (state.overlays.angles) {
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+                    ctx.lineWidth = 1.25;
+                    ctx.setLineDash([6, 5]);
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy - R_protractor - 18);
+                    ctx.lineTo(cx, cy + R_protractor + 18);
+                    ctx.stroke();
+
+                    ctx.font = '600 10px Inter, sans-serif';
+                    ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+                    ctx.textAlign = 'left';
+                    ctx.fillText('Normal', cx + 6, cy - R_protractor - 8);
+                    ctx.restore();
+                }
+
+                // Critical Angle Guide (drawn on both sides of normalInc; highlighted on active laser side)
+                if (state.overlays.critical && opt.hasCritical) {
+                    ctx.save();
+                    const guideLen = R_protractor;
+                    const activeSign = opt.incDiff >= 0 ? 1 : -1;
+
+                    [-1, 1].forEach(sign => {
+                        const isActiveSide = sign === activeSign;
+                        const ang = opt.normalInc + sign * opt.thetaC;
+                        const gx = cx + Math.cos(ang) * guideLen;
+                        const gy = cy + Math.sin(ang) * guideLen;
+
+                        ctx.strokeStyle = isActiveSide ? 'rgba(251, 191, 36, 0.75)' : 'rgba(251, 191, 36, 0.28)';
+                        ctx.lineWidth = isActiveSide ? 1.5 : 1.0;
+                        ctx.setLineDash([4, 4]);
+                        ctx.beginPath();
+                        ctx.moveTo(cx, cy);
+                        ctx.lineTo(gx, gy);
+                        ctx.stroke();
+
+                        if (isActiveSide) {
+                            ctx.font = '600 9.5px JetBrains Mono, monospace';
+                            ctx.fillStyle = 'rgba(251, 191, 36, 0.92)';
+                            const sideX = Math.cos(ang) >= 0 ? 1 : -1;
+                            const sideY = Math.sin(ang) >= 0 ? 1 : -1;
+                            ctx.textAlign = sideX > 0 ? 'left' : 'right';
+                            ctx.fillText(`θc=${opt.thetaCDeg.toFixed(1)}°`, gx + sideX * 4, gy + sideY * 4);
+                        }
+                    });
+                    ctx.restore();
+                }
+            }
+
+            function drawLaserBeam(x1, y1, x2, y2, colorRGB, intensity, isDashed = false) {
+                if (intensity <= 0.002) return;
+                ctx.save();
+                if (isDashed) ctx.setLineDash([6, 4]);
+
+                // Outer glow
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.strokeStyle = `rgba(${colorRGB}, ${(0.28 * intensity).toFixed(3)})`;
+                ctx.lineWidth = 9;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+
+                // Mid glow
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.strokeStyle = `rgba(${colorRGB}, ${(0.65 * intensity).toFixed(3)})`;
+                ctx.lineWidth = 4;
+                ctx.stroke();
+
+                // Bright core
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.strokeStyle = `rgba(255, 255, 255, ${(0.9 * Math.pow(intensity, 0.6)).toFixed(3)})`;
+                ctx.lineWidth = 1.6;
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            function drawRayArrow(x1, y1, x2, y2, colorStr, frac = 0.55) {
+                const mx = x1 + (x2 - x1) * frac;
+                const my = y1 + (y2 - y1) * frac;
+                const ang = Math.atan2(y2 - y1, x2 - x1);
+                const size = 7;
+
+                ctx.save();
+                ctx.translate(mx, my);
+                ctx.rotate(ang);
+                ctx.beginPath();
+                ctx.moveTo(size, 0);
+                ctx.lineTo(-size * 0.7, -size * 0.55);
+                ctx.lineTo(-size * 0.7, size * 0.55);
+                ctx.closePath();
+                ctx.fillStyle = colorStr;
+                ctx.fill();
+                ctx.restore();
+            }
+
+            /**
+             * Universal shortest-arc angle marker helper with filled sector wedge
+             * and anti-overlap label pill, accurate across all 4 quadrants.
+             */
+            function drawAngleArc(ctx, cx, cy, radius, normalAngle, rayAngle, strokeColor, fillColor, label, showLabel) {
+                const diff = normalizeDiff(normalAngle, rayAngle);
+                if (Math.abs(diff) < 0.008) return;
+
+                const anticlockwise = diff < 0;
+                const endAngle = normalAngle + diff;
+
+                ctx.save();
+                // Filled sector wedge
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, radius, normalAngle, endAngle, anticlockwise);
+                ctx.closePath();
+                ctx.fillStyle = fillColor;
+                ctx.fill();
+
+                // Outer arc stroke
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, normalAngle, endAngle, anticlockwise);
+                ctx.strokeStyle = strokeColor;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Angle label pill along exact bisector
+                if (showLabel && label) {
+                    const midAngle = normalAngle + diff * 0.5;
+                    const isSmall = Math.abs(diff) < 0.28;
+                    const labelRadius = radius + (isSmall ? 26 : 19);
+                    let lx = cx + Math.cos(midAngle) * labelRadius;
+                    const ly = cy + Math.sin(midAngle) * labelRadius;
+
+                    // Anti-overlap lateral shift for small angles near the vertical normal
+                    if (isSmall) {
+                        lx += (Math.cos(midAngle) >= 0 ? 1 : -1) * 14;
+                    }
+
+                    ctx.font = '600 10.5px JetBrains Mono, monospace';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    const textW = ctx.measureText(label).width;
+                    const padX = 5;
+                    const pillH = 16;
+
+                    ctx.fillStyle = 'rgba(11, 17, 32, 0.82)';
+                    ctx.strokeStyle = strokeColor;
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.roundRect(lx - textW / 2 - padX, ly - pillH / 2, textW + padX * 2, pillH, 4);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#fecaca';
+                    ctx.fillText(label, lx, ly + 0.5);
+                }
+                ctx.restore();
+            }
+
+            function drawAngleArcs(opt) {
+                if (!state.overlays.angles) return;
+                const rIncident = Math.max(46, Math.min(64, R_block * 0.34));
+                const rReflected = Math.max(32, Math.min(46, R_block * 0.24));
+
+                // 1. Incident Angle Arc (θi)
+                drawAngleArc(
+                    ctx, cx, cy, rIncident,
+                    opt.normalInc, opt.laserAngle,
+                    'rgba(255, 110, 110, 0.92)', 'rgba(255, 42, 42, 0.14)',
+                    `θi=${opt.thetaIDeg.toFixed(1)}°`, true
+                );
+
+                // 2. Reflected Angle Arc (θ')
+                const reflAlpha = opt.isTIR ? 0.9 : 0.55;
+                drawAngleArc(
+                    ctx, cx, cy, rReflected,
+                    opt.normalInc, opt.reflAngle,
+                    `rgba(255, 110, 110, ${reflAlpha})`, `rgba(255, 42, 42, ${opt.isTIR ? 0.14 : 0.08})`,
+                    `θ'=${opt.thetaIDeg.toFixed(1)}°`, opt.isTIR || opt.thetaIDeg >= 12
+                );
+
+                // 3. Refracted Angle Arc (θr)
+                if (!opt.isTIR && opt.refrAngle !== null) {
+                    drawAngleArc(
+                        ctx, cx, cy, rIncident,
+                        opt.normalTrans, opt.refrAngle,
+                        'rgba(255, 130, 130, 0.88)', 'rgba(255, 42, 42, 0.12)',
+                        `θr=${opt.thetaRDeg.toFixed(1)}°`, true
+                    );
+                }
+            }
+
+            /**
+             * Draws animated optical wavefronts along a ray with continuous optical
+             * path length (OPL) so wavelength compresses accurately inside denser media.
+             */
+            function drawWavefrontsAlongRay(dirX, dirY, maxDist, isIncoming, isInBlockHalf, colorRGB, intensity) {
+                if (!state.overlays.wavefronts || intensity < 0.05) return;
+
+                const lambda0 = 26; // Base vacuum wavelength in pixels
+                const halfBar = 10;
+                const perpX = -dirY;
+                const perpY = dirX;
+
+                const blockOpl = state.nBlock * R_block;
+                const maxOpl = isInBlockHalf
+                    ? (maxDist <= R_block ? state.nBlock * maxDist : blockOpl + state.nEnv * (maxDist - R_block))
+                    : state.nEnv * maxDist;
+
+                const phaseMod = ((state.wavePhase % lambda0) + lambda0) % lambda0;
+                const startOpl = isIncoming ? ((lambda0 - phaseMod) % lambda0) : phaseMod;
+
+                ctx.save();
+                ctx.strokeStyle = `rgba(${colorRGB}, ${(0.55 * Math.pow(intensity, 0.6)).toFixed(3)})`;
+                ctx.lineWidth = 1.6;
+                ctx.lineCap = 'round';
+
+                for (let opl = startOpl; opl <= maxOpl; opl += lambda0) {
+                    const s = isInBlockHalf
+                        ? (opl <= blockOpl ? opl / state.nBlock : R_block + (opl - blockOpl) / state.nEnv)
+                        : (opl / state.nEnv);
+
+                    if (s < 6) continue;
+                    if (s > maxDist - 4) break;
+
+                    const px = cx + dirX * s;
+                    const py = cy + dirY * s;
+
+                    ctx.beginPath();
+                    ctx.moveTo(px - perpX * halfBar, py - perpY * halfBar);
+                    ctx.lineTo(px + perpX * halfBar, py + perpY * halfBar);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            function drawLaserPointer(opt) {
+                const lx = cx + opt.laserDirX * R_laser;
+                const ly = cy + opt.laserDirY * R_laser;
+                const angleToCenter = Math.atan2(cy - ly, cx - lx);
+
+                ctx.save();
+                ctx.translate(lx, ly);
+                ctx.rotate(angleToCenter);
+
+                // Interactive halo on hover or drag
+                if (state.isHoveringLaser || state.isDragging) {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 26, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(244, 63, 94, 0.16)';
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                }
+
+                // Laser body
+                const bodyLen = 36;
+                const bodyH = 14;
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.roundRect(-bodyLen * 0.65, -bodyH / 2, bodyLen, bodyH, 4);
+                ctx.fill();
+                ctx.stroke();
+
+                // Nozzle tip
+                ctx.fillStyle = '#475569';
+                ctx.fillRect(bodyLen * 0.35, -4.5, 6, 9);
+
+                // Glowing emitter aperture
+                ctx.fillStyle = '#f43f5e';
+                ctx.shadowColor = '#f43f5e';
+                ctx.shadowBlur = 10;
+                ctx.fillRect(bodyLen * 0.35 + 5, -3, 2.5, 6);
+                ctx.shadowBlur = 0;
+
+                // Power indicator LED
+                ctx.beginPath();
+                ctx.arc(-4, 0, 2.5, 0, Math.PI * 2);
+                ctx.fillStyle = '#fb7185';
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            function render() {
+                const opt = computeOptics();
+                updateUI(opt);
+
+                // 1. Background, surrounding medium & semi-circular block
+                drawBackgroundAndMedia(opt);
+
+                // 2. Protractor & Normal / Critical Guide
+                drawProtractor();
+                drawNormalAndCriticalGuide(opt);
+
+                const rayMaxLen = Math.max(W, H) * 0.85;
+                const laserStartDist = R_laser - 18;
+                const lx = cx + opt.laserDirX * laserStartDist;
+                const ly = cy + opt.laserDirY * laserStartDist;
+
+                // 3. Wavefronts (all unified in laser red behind bright laser cores)
+                drawWavefrontsAlongRay(opt.laserDirX, opt.laserDirY, laserStartDist, true, opt.isFromBlock, LASER_RED_RGB, 1.0);
+
+                // Reflected wavefronts
+                drawWavefrontsAlongRay(opt.reflectDirX, opt.reflectDirY, rayMaxLen, false, opt.isFromBlock, LASER_RED_RGB, opt.R);
+
+                // Refracted wavefronts
+                if (!opt.isTIR && !opt.isCritical) {
+                    drawWavefrontsAlongRay(opt.refractDirX, opt.refractDirY, rayMaxLen, false, !opt.isFromBlock, LASER_RED_RGB, opt.T);
+                }
+
+                // 4. Incident Ray (100% intensity, vibrant laser red)
+                drawLaserBeam(lx, ly, cx, cy, LASER_RED_RGB, 1.0);
+                drawRayArrow(lx, ly, cx, cy, '#ff8a8a', 0.55);
+
+                // 5. Reflected Ray (same laser red, opacity scales with Fresnel R; 100% during TIR)
+                const refEndX = cx + opt.reflectDirX * rayMaxLen;
+                const refEndY = cy + opt.reflectDirY * rayMaxLen;
+                const reflectVisualIntensity = opt.isTIR ? 1.0 : Math.max(0.16, Math.pow(opt.R, 0.55));
+                drawLaserBeam(cx, cy, refEndX, refEndY, LASER_RED_RGB, reflectVisualIntensity);
+                drawRayArrow(cx, cy, cx + opt.reflectDirX * R_block * 1.15, cy + opt.reflectDirY * R_block * 1.15,
+                    `rgba(255, 138, 138, ${reflectVisualIntensity.toFixed(2)})`, 0.65);
+
+                // 6. Refracted Ray (same laser red, opacity scales with Fresnel T; dashed grazing ray at Critical Angle)
+                if (!opt.isTIR) {
+                    const refrEndX = cx + opt.refractDirX * rayMaxLen;
+                    const refrEndY = cy + opt.refractDirY * rayMaxLen;
+                    if (opt.isCritical) {
+                        drawLaserBeam(cx, cy, refrEndX, refrEndY, LASER_RED_RGB, 0.75, true);
+                        drawRayArrow(cx, cy, cx + opt.refractDirX * R_block * 1.1, cy + opt.refractDirY * R_block * 1.1, 'rgba(255, 138, 138, 0.85)', 0.7);
+                    } else {
+                        const refractVisualIntensity = Math.max(0.12, Math.pow(opt.T, 0.55));
+                        drawLaserBeam(cx, cy, refrEndX, refrEndY, LASER_RED_RGB, refractVisualIntensity);
+                        drawRayArrow(cx, cy, cx + opt.refractDirX * R_block * 1.15, cy + opt.refractDirY * R_block * 1.15,
+                            `rgba(255, 138, 138, ${refractVisualIntensity.toFixed(2)})`, 0.65);
+                    }
+                }
+
+                // 7. Origin incidence point glow
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.shadowColor = '#ff2a2a';
+                ctx.shadowBlur = 12;
+                ctx.fill();
+                ctx.restore();
+
+                // 8. Angle Arcs
+                drawAngleArcs(opt);
+
+                // 9. Draggable Laser Pointer
+                drawLaserPointer(opt);
+            }
+
+            // =========================================================================
+            // 7. POINTER & TOUCH INTERACTION (360° DRAG)
+            // =========================================================================
+            function getCanvasCoords(e) {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: clientX - rect.left, y: clientY - rect.top };
+            }
+
+            function isNearLaser(x, y) {
+                const lx = cx + Math.cos(state.laserPhi) * R_laser;
+                const ly = cy + Math.sin(state.laserPhi) * R_laser;
+                const dist = Math.hypot(x - lx, y - ly);
+                return dist <= 38;
+            }
+
+            function setLaserFromPointer(x, y) {
+                let phi = Math.atan2(y - cy, x - cx);
+                phi = normalizePhi(phi);
+
+                // Prevent exact 0° or 180° horizontal singularity (clamp 0.5° away from horizon)
+                const minHorizon = 0.5 * DEG;
+                if (phi < minHorizon) phi = minHorizon;
+                else if (phi > Math.PI - minHorizon && phi <= Math.PI) phi = Math.PI - minHorizon;
+                else if (phi > Math.PI && phi < Math.PI + minHorizon) phi = Math.PI + minHorizon;
+                else if (phi > 2 * Math.PI - minHorizon) phi = 2 * Math.PI - minHorizon;
+
+                state.laserPhi = phi;
+            }
+
+            canvas.addEventListener('mousedown', (e) => {
+                const { x, y } = getCanvasCoords(e);
+                state.isDragging = true;
+                setLaserFromPointer(x, y);
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                const { x, y } = getCanvasCoords(e);
+                if (state.isDragging) {
+                    setLaserFromPointer(x, y);
+                } else {
+                    state.isHoveringLaser = isNearLaser(x, y);
+                }
+            });
+
+            window.addEventListener('mouseup', () => {
+                state.isDragging = false;
+            });
+
+            canvas.addEventListener('touchstart', (e) => {
+                const { x, y } = getCanvasCoords(e);
+                if (Math.hypot(x - cx, y - cy) > R_laser + 30) return; // outside the ring: let the page scroll
+                e.preventDefault();
+                state.isDragging = true;
+                setLaserFromPointer(x, y);
+            }, { passive: false });
+
+            window.addEventListener('touchmove', (e) => {
+                if (!state.isDragging) return;
+                e.preventDefault();
+                const { x, y } = getCanvasCoords(e);
+                setLaserFromPointer(x, y);
+            }, { passive: false });
+
+            window.addEventListener('touchend', () => {
+                state.isDragging = false;
+            });
+
+            // =========================================================================
+            // 8. CONTROL PANEL EVENT LISTENERS
+            // =========================================================================
+            sliderNBlock.addEventListener('input', (e) => {
+                state.nBlock = parseFloat(e.target.value);
+            });
+
+            sliderNEnv.addEventListener('input', (e) => {
+                state.nEnv = parseFloat(e.target.value);
+            });
+
+            selectNBlock.addEventListener('change', (e) => {
+                if (e.target.value !== 'custom') {
+                    state.nBlock = parseFloat(e.target.value);
+                }
+            });
+
+            selectNEnv.addEventListener('change', (e) => {
+                if (e.target.value !== 'custom') {
+                    state.nEnv = parseFloat(e.target.value);
+                }
+            });
+
+            sliderAngle.addEventListener('input', (e) => {
+                const deg = parseFloat(e.target.value);
+                const opt = computeOptics();
+                const sign = opt.incDiff >= 0 ? 1 : -1;
+                state.laserPhi = normalizePhi(opt.normalInc + sign * deg * DEG);
+            });
+
+            btnFlipSide.addEventListener('click', () => {
+                const opt = computeOptics();
+                // Flip between bottom (curved) and top (flat) while preserving left/right side & angle
+                const newNormal = opt.isFromBlock ? -Math.PI / 2 : Math.PI / 2;
+                state.laserPhi = normalizePhi(newNormal - opt.incDiff);
+            });
+
+            btnSnapCritical.addEventListener('click', () => {
+                const opt = computeOptics();
+                if (!opt.hasCritical) return;
+                const sign = opt.incDiff >= 0 ? 1 : -1;
+                state.laserPhi = normalizePhi(opt.normalInc + sign * opt.thetaC);
+            });
+
+            // Classroom Presets
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const preset = btn.dataset.preset;
+                    if (preset === 'tir-glass-air') {
+                        state.nBlock = 1.52;
+                        state.nEnv = 1.00;
+                        state.laserPhi = Math.PI / 2 + 50 * DEG; // Curved side, TIR
+                    } else if (preset === 'refract-air-glass') {
+                        state.nBlock = 1.52;
+                        state.nEnv = 1.00;
+                        state.laserPhi = (3 * Math.PI) / 2 - 45 * DEG; // Flat side, Air -> Glass
+                    } else if (preset === 'water-air') {
+                        state.nBlock = 1.33;
+                        state.nEnv = 1.00;
+                        state.laserPhi = Math.PI / 2 + 42 * DEG; // Near Water->Air critical angle (48.8°)
+                    } else if (preset === 'diamond-water') {
+                        state.nBlock = 2.42;
+                        state.nEnv = 1.33;
+                        state.laserPhi = Math.PI / 2 + 30 * DEG; // Near Diamond->Water critical angle (33.3°)
+                    }
+                });
+            });
+
+            // Visual Overlays
+            toggleProtractor.addEventListener('change', (e) => { state.overlays.protractor = e.target.checked; });
+            toggleAngles.addEventListener('change', (e) => { state.overlays.angles = e.target.checked; });
+            toggleCritical.addEventListener('change', (e) => { state.overlays.critical = e.target.checked; });
+            toggleWavefronts.addEventListener('change', (e) => { state.overlays.wavefronts = e.target.checked; });
+
+            // =========================================================================
+            // 9. ANIMATION LOOP
+            // =========================================================================
+            let lastTime = 0;
+            function animate(timestamp) {
+                if (!lastTime) lastTime = timestamp;
+                const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+                lastTime = timestamp;
+
+                if (state.overlays.wavefronts) {
+                    state.wavePhase += dt * 48; // smooth optical wavefront speed
+                }
+
+                render();
+                requestAnimationFrame(animate);
+            }
+
+            window.onload = () => {
+                resizeCanvas();
+                requestAnimationFrame(animate);
+            };
+        })();
+    </script>
+<script src="../../../assets/sim.js" data-root="../../../#wave-motion-and-ray-optics"></script>
+</body>
+</html>
