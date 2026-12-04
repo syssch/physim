@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../../../assets/sim-early.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fish-Eye View and Snell's Window · PhySim</title>
+    <link rel="stylesheet" href="../../../assets/vendor/tailwind.css">
+    <script src="../../../assets/vendor/three.min.js"></script>
+    <link rel="stylesheet" href="../../../assets/vendor/inter/inter.css">
+    <style>
+        :root {
+            --bg-outer: #030712;
+            --bg-frame: #0b1120;
+            --bg-panel: #0f172a;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background-color: var(--bg-outer);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Strict 16:9 classroom presentation container that scales to fit any viewport cleanly */
+        #app-frame {
+            aspect-ratio: 16 / 9;
+            width: min(100vw, calc(100vh * 16 / 9));
+            height: min(100vh, calc(100vw * 9 / 16));
+            background-color: var(--bg-frame);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            box-shadow: 0 25px 65px -15px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(255, 255, 255, 0.04);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            container-type: size;
+        }
+
+        .font-mono-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .ui-scale {
+            font-size: clamp(9px, 1.38cqh, 12.5px);
+        }
+
+        .ui-title {
+            font-size: clamp(11px, 1.85cqh, 16px);
+        }
+
+        .readout-val {
+            font-size: clamp(11px, 1.8cqh, 15.5px);
+        }
+
+        /* Custom sleek range sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 4px;
+            background: #1e293b;
+            border-radius: 999px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 2px solid #0f172a;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+            cursor: pointer;
+            transition: transform 0.12s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.18);
+        }
+
+        input[type="range"].slider-amber::-webkit-slider-thumb {
+            background: #fbbf24;
+            box-shadow: 0 0 8px rgba(251, 191, 36, 0.65);
+        }
+
+        input[type="range"].slider-rose::-webkit-slider-thumb {
+            background: #fb7185;
+            box-shadow: 0 0 8px rgba(251, 113, 133, 0.65);
+        }
+
+        .btn-chip {
+            transition: all 0.14s ease;
+        }
+        .btn-chip:active {
+            transform: scale(0.96);
+        }
+
+        @keyframes tirGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.4); }
+            50% { box-shadow: 0 0 14px 3px rgba(244, 63, 94, 0.35); }
+        }
+        .tir-glow {
+            animation: tirGlow 1.8s infinite ease-in-out;
+        }
+
+        /* =====================================================================
+           PHONE / NARROW-SCREEN LAYOUT (≤ 900 px): the 16:9 frame becomes a
+           scrolling page — fish-eye view (square), 3D world view, then controls.
+           ===================================================================== */
+        @media (max-width: 900px) {
+            html, body { width: auto; height: auto; overflow: auto; display: block; }
+            #app-frame { width: 100%; height: auto; aspect-ratio: auto; container-type: normal; border: 0; border-radius: 0; box-shadow: none; }
+            .ui-scale { font-size: 13px; }
+            .ui-title { font-size: 14px; }
+            .readout-val { font-size: 16px; }
+
+            #app-frame > header { height: auto; flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
+            #app-frame > header > div:first-child { flex-wrap: wrap; row-gap: 6px; }
+            #app-frame > header h1 { white-space: normal; overflow: visible; }
+            #status-badge { display: inline-flex; white-space: normal; max-width: 100%; line-height: 1.3; padding-top: 3px; padding-bottom: 3px; }
+            #app-frame > header > div:last-child { width: 100%; flex-wrap: wrap; gap: 6px; }
+            #app-frame > header > div:last-child > button { flex: 1 1 auto; padding-top: 6px; padding-bottom: 6px; }
+            #app-frame > header > div:last-child > .w-px { display: none; }
+
+            #app-frame > main { flex-direction: column; flex: none; overflow: visible; }
+            #fisheye-container { width: 100%; height: auto; aspect-ratio: 1 / 1.28; max-height: 640px; border-right: 0; }
+            #fisheye-container > div:last-of-type { flex-wrap: wrap; }
+            #three-container { width: 100%; height: 440px; border-top: 1px solid rgba(30, 41, 59, 0.9); }
+            #three-container > div:nth-of-type(1) { flex-direction: column; align-items: flex-start; gap: 6px; }
+            #three-container > div:nth-of-type(1) .cam-btn { padding-top: 5px; padding-bottom: 5px; }
+            #three-container > div:nth-of-type(2) > div:first-child { flex-wrap: wrap; gap: 4px 10px; }
+
+            #app-frame > footer { height: auto; grid-template-columns: 1fr; padding: 12px 12px 64px; gap: 10px; }
+            #app-frame > footer > div { grid-column: 1 / -1; height: auto; }
+            #app-frame > footer > div > div { padding: 10px 12px; }
+            #app-frame > footer input[type="range"] { height: 6px; min-height: 0; margin: 10px 0; }
+            #app-frame > footer input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; }
+            #app-frame > footer input[type="checkbox"] { width: 18px; height: 18px; }
+            #app-frame > footer > div:last-child { padding: 8px; }
+            #btn-snap-tc { padding: 4px 8px; }
+        }
+        @media (max-width: 640px) {
+            #app-frame > footer > div:first-child { grid-template-columns: 1fr; }
+            #app-frame > footer > div:last-child { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+    </style>
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/sim.css">
+</head>
+<body>
+    <!-- Strict 16:9 Interactive Optical Lab -->
+    <div id="app-frame" class="rounded-lg ui-scale">
+
+        <!-- =================================================================
+             TOP HEADER BAR (~8% height)
+        ================================================================== -->
+        <header class="h-[8%] min-h-[34px] px-3.5 bg-[#0f172a] border-b border-slate-800/90 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee] shrink-0"></span>
+                <h1 class="ui-title font-bold tracking-wide text-slate-100 truncate">
+                    UNDERWATER FISH-EYE VIEW &amp; SNELL'S WINDOW
+                </h1>
+                <!-- Live Ray Status Badge -->
+                <div id="status-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold border transition-colors bg-sky-500/15 border-sky-400/40 text-sky-300 shrink-0">
+                    <span id="status-dot" class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+                    <span id="status-text">Inside Snell's Window — Refracted Sky View</span>
+                </div>
+            </div>
+
+            <!-- Medium Presets + Motion Pause -->
+            <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-slate-400 font-medium hidden md:inline mr-0.5">Liquid:</span>
+                <button data-n="1.33" class="preset-n btn-chip px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-semibold hover:bg-cyan-500/30">
+                    Water (1.33)
+                </button>
+                <button data-n="1.50" class="preset-n btn-chip px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-medium hover:bg-slate-700">
+                    Oil/Glass (1.50)
+                </button>
+                <button data-n="1.80" class="preset-n btn-chip px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-medium hover:bg-slate-700">
+                    Dense (1.80)
+                </button>
+                <button data-n="1.00" class="preset-n btn-chip px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-medium hover:bg-slate-700">
+                    Air (1.00)
+                </button>
+                <div class="w-px h-4 bg-slate-700 mx-0.5"></div>
+                <button id="btn-play-pause" class="btn-chip px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 font-medium" title="Pause or resume gentle animation">
+                    &#9646;&#9646; Pause
+                </button>
+            </div>
+        </header>
+
+        <!-- =================================================================
+             MAIN SPLIT VIEWPORT (~74% height)
+             LEFT: 2D Fish-Eye View looking straight up from underwater
+             RIGHT: 3D Interactive World (Above & Underwater)
+        ================================================================== -->
+        <main class="flex-1 flex min-h-0 overflow-hidden">
+
+            <!-- LEFT PANE (45%): 2D Underwater Fish-Eye View -->
+            <section id="fisheye-container" class="relative w-[45%] h-full bg-[#060c18] border-r border-slate-800/90 overflow-hidden">
+                <canvas id="fisheye-canvas" class="block w-full h-full cursor-crosshair"></canvas>
+
+                <!-- Pane Title Badge -->
+                <div class="pointer-events-none absolute top-2.5 left-3 flex flex-col gap-0.5">
+                    <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-900/80 border border-cyan-500/35 backdrop-blur-sm w-fit">
+                        <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+                        <span class="font-bold uppercase tracking-wider text-cyan-200 text-[0.92em]">2D Fish-Eye View (Looking Up)</span>
+                    </div>
+                    <span class="text-slate-400 text-[0.85em] pl-0.5">180&deg; hemisphere &bull; Drag reticle to aim light ray</span>
+                </div>
+
+                <!-- Compact Region Legend -->
+                <div class="pointer-events-none absolute bottom-2 left-3 right-3 flex items-center justify-between gap-2 text-[0.85em]">
+                    <div class="flex items-center gap-2.5 px-2 py-1 rounded bg-slate-900/80 border border-slate-700/70 backdrop-blur-sm">
+                        <span class="flex items-center gap-1 text-amber-300 font-medium">
+                            <span class="w-2.5 h-0.5 border-t-2 border-dashed border-amber-400 inline-block"></span>
+                            Snell's Window (&theta; &lt; &theta;<sub>c</sub>)
+                        </span>
+                        <span class="flex items-center gap-1 text-rose-300 font-medium">
+                            <span class="w-2 h-2 rounded-full border border-rose-400 inline-block"></span>
+                            TIR Mirror (&theta; &gt; &theta;<sub>c</sub>)
+                        </span>
+                    </div>
+                    <div id="fisheye-mini-readout" class="font-mono-num px-2 py-1 rounded bg-slate-900/85 border border-slate-700/70 text-slate-200">
+                        &theta; = 32.0&deg;
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT PANE (55%): 3D Above & Underwater Scene (Three.js) -->
+            <section id="three-container" class="relative w-[55%] h-full bg-[#091224] overflow-hidden">
+                <!-- Three.js WebGL canvas mounts here -->
+
+                <!-- Pane Title & Camera Presets -->
+                <div class="absolute top-2.5 left-3 right-3 flex items-start justify-between gap-2 pointer-events-none">
+                    <div class="flex flex-col gap-0.5">
+                        <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-900/80 border border-sky-500/35 backdrop-blur-sm w-fit">
+                            <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+                            <span class="font-bold uppercase tracking-wider text-sky-200 text-[0.92em]">3D World View (Above &amp; Underwater)</span>
+                        </div>
+                        <span class="text-slate-300/80 text-[0.85em] pl-0.5 drop-shadow">Drag to orbit 3D &bull; Scroll or pinch to zoom</span>
+                    </div>
+
+                    <!-- 3D Viewpoint Buttons -->
+                    <div class="pointer-events-auto flex items-center gap-1 bg-slate-900/80 border border-slate-700/70 backdrop-blur-sm rounded-md p-0.5">
+                        <button data-cam="split" class="cam-btn btn-chip px-2 py-0.5 rounded bg-sky-500/25 text-sky-200 font-semibold">3D Split</button>
+                        <button data-cam="side" class="cam-btn btn-chip px-2 py-0.5 rounded text-slate-300 hover:bg-slate-800 font-medium">Side View</button>
+                        <button data-cam="under" class="cam-btn btn-chip px-2 py-0.5 rounded text-slate-300 hover:bg-slate-800 font-medium">Underwater</button>
+                        <button data-cam="top" class="cam-btn btn-chip px-2 py-0.5 rounded text-slate-300 hover:bg-slate-800 font-medium">Top</button>
+                    </div>
+                </div>
+
+                <!-- 3D Ray Legend -->
+                <div class="pointer-events-none absolute bottom-2 left-3 right-3 flex items-center justify-between gap-2 text-[0.85em]">
+                    <div class="flex items-center gap-3 px-2.5 py-1 rounded bg-slate-900/80 border border-slate-700/70 backdrop-blur-sm text-slate-200">
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-3 h-0.5 bg-[#ff3838] shadow-[0_0_6px_#ff3838]"></span>Actual Light Ray
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-3 h-0.5 border-t-2 border-dashed border-sky-300"></span>Apparent Line of Sight
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full border border-amber-400 bg-amber-400/20"></span>Snell's Cone
+                        </span>
+                    </div>
+                    <div class="hidden md:block px-2 py-1 rounded bg-slate-900/80 border border-slate-700/70 text-slate-300">
+                        Arrows show light traveling into the fish's eye
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- =================================================================
+             BOTTOM CONTROL & PHYSICS READOUT DOCK (~18% height)
+        ================================================================== -->
+        <footer class="h-[18%] min-h-[82px] bg-[#0f172a] border-t border-slate-800/90 px-3 py-1.5 grid grid-cols-12 gap-2.5 items-center shrink-0">
+
+            <!-- Sliders Column 1: Refractive Index & Fish Depth (5 cols) -->
+            <div class="col-span-5 grid grid-cols-2 gap-2.5 h-full items-center">
+                <!-- Water Refractive Index -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-md px-2.5 py-1.5 h-full flex flex-col justify-center gap-1">
+                    <div class="flex items-center justify-between">
+                        <label for="slider-nw" class="font-semibold text-cyan-300">Water Index (n<sub>w</sub>)</label>
+                        <span id="val-nw" class="font-mono-num font-bold text-cyan-200 bg-cyan-950/80 px-1.5 py-0.2 rounded border border-cyan-800/60">1.33</span>
+                    </div>
+                    <input id="slider-nw" type="range" min="1.00" max="2.00" step="0.01" value="1.33">
+                    <div class="flex justify-between text-[0.82em] text-slate-400">
+                        <span>1.00 Air</span>
+                        <span>1.33 Water</span>
+                        <span>2.00 Dense</span>
+                    </div>
+                </div>
+
+                <!-- Fish Depth -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-md px-2.5 py-1.5 h-full flex flex-col justify-center gap-1">
+                    <div class="flex items-center justify-between">
+                        <label for="slider-depth" class="font-semibold text-amber-300">Fish Depth (d)</label>
+                        <span id="val-depth" class="font-mono-num font-bold text-amber-200 bg-amber-950/70 px-1.5 py-0.2 rounded border border-amber-800/60">2.20 m</span>
+                    </div>
+                    <input id="slider-depth" type="range" min="0.80" max="3.80" step="0.05" value="2.20" class="slider-amber">
+                    <div class="flex justify-between text-[0.82em] text-slate-400">
+                        <span>Shallow</span>
+                        <span>Notice: &theta;<sub>c</sub> stays fixed!</span>
+                        <span>Deep</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sliders Column 2: Probe Angle & Overlays (3 cols) -->
+            <div class="col-span-3 bg-slate-900/90 border border-slate-800 rounded-md px-2.5 py-1.5 h-full flex flex-col justify-center gap-1">
+                <div class="flex items-center justify-between gap-1">
+                    <label for="slider-probe" class="font-semibold text-rose-300 truncate">Look Angle (&theta;)</label>
+                    <div class="flex items-center gap-1">
+                        <span id="val-probe" class="font-mono-num font-bold text-rose-200">32.0&deg;</span>
+                        <button id="btn-snap-tc" class="btn-chip px-1.5 py-0.2 rounded bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/50 text-amber-300 font-semibold text-[0.85em] disabled:opacity-35">
+                            Snap &theta;<sub>c</sub>
+                        </button>
+                    </div>
+                </div>
+                <input id="slider-probe" type="range" min="0" max="82" step="0.5" value="32" class="slider-rose">
+                <div class="flex items-center justify-between gap-1 pt-0.5 text-[0.88em]">
+                    <label class="flex items-center gap-1 cursor-pointer text-slate-300 hover:text-white">
+                        <input id="chk-cone" type="checkbox" checked class="accent-amber-400 w-3 h-3 cursor-pointer">
+                        <span>Cone</span>
+                    </label>
+                    <label class="flex items-center gap-1 cursor-pointer text-slate-300 hover:text-white">
+                        <input id="chk-skygrid" type="checkbox" checked class="accent-sky-400 w-3 h-3 cursor-pointer">
+                        <span>Sky Grid</span>
+                    </label>
+                    <label class="flex items-center gap-1 cursor-pointer text-slate-300 hover:text-white">
+                        <input id="chk-ray" type="checkbox" checked class="accent-rose-400 w-3 h-3 cursor-pointer">
+                        <span>3D Ray</span>
+                    </label>
+                    <label class="flex items-center gap-1 cursor-pointer text-slate-300 hover:text-white">
+                        <input id="chk-ripples" type="checkbox" class="accent-cyan-400 w-3 h-3 cursor-pointer">
+                        <span>Ripples</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Live Physics Readout Cards (4 cols) -->
+            <div class="col-span-4 bg-slate-950/90 border border-slate-700/80 rounded-md px-2 py-1.5 h-full grid grid-cols-4 gap-1.5 items-center text-center">
+                <div class="bg-slate-900/90 rounded py-1 px-1 border border-slate-800">
+                    <div class="text-[0.82em] text-slate-400 leading-tight">Critical &theta;<sub>c</sub></div>
+                    <div id="ro-tc" class="readout-val font-mono-num font-bold text-amber-400">48.8&deg;</div>
+                </div>
+                <div class="bg-slate-900/90 rounded py-1 px-1 border border-slate-800">
+                    <div class="text-[0.82em] text-slate-400 leading-tight">Window 2&theta;<sub>c</sub></div>
+                    <div id="ro-cone" class="readout-val font-mono-num font-bold text-cyan-300">97.5&deg;</div>
+                </div>
+                <div class="bg-slate-900/90 rounded py-1 px-1 border border-slate-800">
+                    <div class="text-[0.82em] text-slate-400 leading-tight">Surface R</div>
+                    <div id="ro-radius" class="readout-val font-mono-num font-bold text-emerald-300">2.51 m</div>
+                </div>
+                <div class="bg-slate-900/90 rounded py-1 px-1 border border-slate-800">
+                    <div class="text-[0.82em] text-slate-400 leading-tight">Air &theta;<sub>air</sub></div>
+                    <div id="ro-tair" class="readout-val font-mono-num font-bold text-sky-400">44.8&deg;</div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        /**
+         * Underwater Fish-Eye View & Snell's Window Optical Simulation
+         * ------------------------------------------------------------
+         * Left Pane:  Real-time analytical raytraced 2D fish-eye view looking straight upward
+         *             from the fish's eye, computing exact vector Snell's Law refraction,
+         *             unpolarized Fresnel reflectance, and Total Internal Reflection (TIR).
+         * Right Pane: Interactive Three.js 3D cross-section of the exact same above-water
+         *             and underwater scene, synchronized Snell's Cone, and live 3D light ray.
+         */
+        (() => {
+            // =========================================================================
+            // 1. SHARED PHYSICAL CONSTANTS & SIMULATION STATE
+            // =========================================================================
+            const DEG = Math.PI / 180;
+            const RAD = 180 / Math.PI;
+            const N_AIR = 1.00;
+            const BED_Y = -5.0;      // Seabed depth in meters
+            const TANK_HALF = 11.0;  // Half-width of the 3D cutaway ocean tank (expanded so bottom balls sit in TIR zone)
+
+            const state = {
+                nWater: 1.33,
+                fishDepth: 2.20,
+                // Interactive ray probe (polar angle from zenith & azimuth in xz-plane)
+                probeThetaDeg: 32.0,
+                probePhi: -0.42, // Points right-back toward the red striped balloon!
+                showCone: true,
+                showSkyGrid: true,
+                show3DRay: true,
+                showRipples: false,
+                paused: false,
+                simTime: 0,
+                isDraggingProbe: false
+            };
+
+            /**
+             * Shared world geometry definitions used identically by BOTH
+             * the 2D Fish-Eye Raytracer and the 3D Three.js Scene!
+             * Coordinate system:
+             *   y = 0  -> water surface
+             *   y > 0  -> air
+             *   y < 0  -> underwater (floor at y = BED_Y = -5.0)
+             *   +x     -> right in both 2D & 3D
+             *   -z     -> top in 2D / back in 3D
+             */
+            const SUN_DIR = (() => {
+                const elev = 52 * DEG;
+                const az = -55 * DEG;
+                return {
+                    x: Math.cos(elev) * Math.cos(az),
+                    y: Math.sin(elev),
+                    z: Math.cos(elev) * Math.sin(az)
+                };
+            })();
+
+            const ABOVE_SPHERES = [
+                // 0: Red & White striped hot-air balloon / beach ball (right-back)
+                { id: 'balloon', x: 2.35, y: 2.45, z: -1.15, r: 0.72, type: 'balloon' },
+                // 1: Floating yellow buoy / duck right on the water surface (left-front)
+                { id: 'buoy', x: -2.55, y: 0.42, z: 1.35, r: 0.44, type: 'buoy' },
+                // 2: Circling orange glider/kite (animated in updateDynamicObjects)
+                { id: 'kite', x: -1.4, y: 3.45, z: -1.8, r: 0.36, type: 'kite' },
+                // 3: Striped umbrella canopy dome (left-back)
+                { id: 'umbrella', x: -3.55, y: 2.25, z: -2.15, r: 0.95, type: 'umbrella' }
+            ];
+
+            // Vertical posts (piers/poles) — pier0 goes BOTH above and below water!
+            const POLES = [
+                // Pier post spanning from seabed (-5.0) to above water (+2.6) -> shows refraction & TIR junction!
+                { x: 3.65, z: 1.95, r: 0.22, yMin: BED_Y, yMax: 2.55, color: [168, 112, 68] },
+                // Umbrella pole from surface (0) up to canopy
+                { x: -3.55, z: -2.15, r: 0.09, yMin: 0.0, yMax: 2.35, color: [215, 224, 236] }
+            ];
+
+            // Soft cloud clusters high in the sky
+            const CLOUDS = [
+                { bx: -5.5, y: 11.0, bz: -6.0, r: 2.1, speed: 0.14 },
+                { bx: 3.5, y: 12.2, bz: -7.5, r: 2.4, speed: 0.11 },
+                { bx: -2.0, y: 11.6, bz: 5.5, r: 2.2, speed: 0.13 },
+                { bx: 6.2, y: 10.8, bz: 3.0, r: 1.9, speed: 0.15 }
+            ];
+
+            // Underwater spheres visible in 3D AND reflected upside-down in the TIR Mirror!
+            // Placed at radial distances ~10.3–11.1 m so (d + |y|) * tan(theta) falls cleanly inside theta > theta_c (~58°–61°)
+            const UNDER_SPHERES = [
+                // 0: Animated swimming clownfish orbiting inside the TIR mirror ring
+                { id: 'clownfish', x: 8.6, y: BED_Y + 1.15, z: 0.0, r: 0.62, type: 'clownfish' },
+                // 1: Vibrant magenta ball (right-back)
+                { id: 'coral1', x: 8.4, y: BED_Y + 0.95, z: -6.0, r: 0.95, color: [244, 63, 145] },
+                // 2: Golden ball (left-front)
+                { id: 'coral2', x: -8.6, y: BED_Y + 0.92, z: 6.2, r: 0.92, color: [250, 204, 21] },
+                // 3: Emerald ball (right-front)
+                { id: 'coral3', x: 7.2, y: BED_Y + 0.88, z: 8.4, r: 0.88, color: [16, 185, 129] },
+                // 4: Violet ball (left-back)
+                { id: 'coral4', x: -7.0, y: BED_Y + 0.98, z: -8.2, r: 0.98, color: [168, 85, 247] }
+            ];
+
+            // =========================================================================
+            // 2. DOM REFERENCES
+            // =========================================================================
+            const fisheyeContainer = document.getElementById('fisheye-container');
+            const fisheyeCanvas = document.getElementById('fisheye-canvas');
+            const fCtx = fisheyeCanvas.getContext('2d');
+            const threeContainer = document.getElementById('three-container');
+
+            const sliderNw = document.getElementById('slider-nw');
+            const sliderDepth = document.getElementById('slider-depth');
+            const sliderProbe = document.getElementById('slider-probe');
+            const valNw = document.getElementById('val-nw');
+            const valDepth = document.getElementById('val-depth');
+            const valProbe = document.getElementById('val-probe');
+            const btnSnapTc = document.getElementById('btn-snap-tc');
+            const btnPlayPause = document.getElementById('btn-play-pause');
+
+            const chkCone = document.getElementById('chk-cone');
+            const chkSkyGrid = document.getElementById('chk-skygrid');
+            const chkRay = document.getElementById('chk-ray');
+            const chkRipples = document.getElementById('chk-ripples');
+
+            const roTc = document.getElementById('ro-tc');
+            const roCone = document.getElementById('ro-cone');
+            const roRadius = document.getElementById('ro-radius');
+            const roTair = document.getElementById('ro-tair');
+            const fisheyeMiniReadout = document.getElementById('fisheye-mini-readout');
+
+            const statusBadge = document.getElementById('status-badge');
+            const statusDot = document.getElementById('status-dot');
+            const statusText = document.getElementById('status-text');
+
+            // =========================================================================
+            // 3. CORE OPTICAL PHYSICS HELPERS
+            // =========================================================================
+            function computeOpticalSummary() {
+                const nw = state.nWater;
+                const d = state.fishDepth;
+                const hasTIR = nw > N_AIR + 1e-4;
+                const thetaC = hasTIR ? Math.asin(N_AIR / nw) : Math.PI / 2;
+                const thetaCDeg = thetaC * RAD;
+                const windowRadius = hasTIR ? d * Math.tan(thetaC) : Infinity;
+
+                const theta = state.probeThetaDeg * DEG;
+                const phi = state.probePhi;
+                const sinI = Math.sin(theta);
+                const cosI = Math.cos(theta);
+                const sinAir = (nw / N_AIR) * sinI;
+
+                const isCritical = hasTIR && Math.abs(state.probeThetaDeg - thetaCDeg) <= 0.45;
+                const isTIR = hasTIR && !isCritical && sinAir >= 1.0 - 1e-6;
+
+                let thetaAir = null;
+                let thetaAirDeg = null;
+                let fresnelR = 1.0;
+
+                if (isCritical) {
+                    thetaAir = Math.PI / 2;
+                    thetaAirDeg = 90.0;
+                    fresnelR = 1.0;
+                } else if (!isTIR) {
+                    thetaAir = Math.asin(Math.min(1, sinAir));
+                    thetaAirDeg = thetaAir * RAD;
+                    const cosT = Math.cos(thetaAir);
+                    const rs = (nw * cosI - N_AIR * cosT) / (nw * cosI + N_AIR * cosT);
+                    const rp = (N_AIR * cosI - nw * cosT) / (N_AIR * cosI + nw * cosT);
+                    fresnelR = 0.5 * (rs * rs + rp * rp);
+                }
+
+                // Unit direction from fish looking upward at (theta, phi)
+                const dx = sinI * Math.cos(phi);
+                const dy = cosI;
+                const dz = sinI * Math.sin(phi);
+
+                // Water surface hit point (y = 0)
+                const tSurf = d / Math.max(dy, 1e-4);
+                const sx = tSurf * dx;
+                const sz = tSurf * dz;
+
+                return {
+                    nw, d, hasTIR, thetaC, thetaCDeg, windowRadius,
+                    theta, phi, isCritical, isTIR, thetaAir, thetaAirDeg, fresnelR,
+                    dx, dy, dz, sx, sz
+                };
+            }
+
+            // =========================================================================
+            // 4. LEFT PANE: REAL-TIME RAYTRACED 2D FISH-EYE VIEW
+            // =========================================================================
+            const RT_SIZE = 250; // Offscreen pixel buffer (diameter 250px -> ~49k pixels -> ~2ms/frame)
+            const rtCanvas = document.createElement('canvas');
+            rtCanvas.width = RT_SIZE;
+            rtCanvas.height = RT_SIZE;
+            const rtCtx = rtCanvas.getContext('2d');
+            const rtImage = rtCtx.createImageData(RT_SIZE, RT_SIZE);
+            const rtData = rtImage.data;
+
+            // Precomputed primary ray lookup table for every pixel inside the circular fisheye disk
+            const rtPixelIndices = [];
+            const rtRayDx = [];
+            const rtRayDy = [];
+            const rtRayDz = [];
+            const rtRayRho = [];
+
+            (function precomputeFisheyeRays() {
+                const half = RT_SIZE * 0.5;
+                for (let py = 0; py < RT_SIZE; py++) {
+                    const v = (py + 0.5 - half) / half;
+                    for (let px = 0; px < RT_SIZE; px++) {
+                        const u = (px + 0.5 - half) / half;
+                        const rho2 = u * u + v * v;
+                        if (rho2 <= 1.0) {
+                            const rho = Math.sqrt(rho2);
+                            const theta = rho * (Math.PI * 0.5);
+                            const sinT = Math.sin(theta);
+                            const cosT = Math.cos(theta);
+                            const cosP = rho > 1e-6 ? u / rho : 1.0;
+                            const sinP = rho > 1e-6 ? v / rho : 0.0;
+
+                            rtPixelIndices.push((py * RT_SIZE + px) * 4);
+                            rtRayDx.push(sinT * cosP);
+                            rtRayDy.push(cosT);
+                            rtRayDz.push(sinT * sinP);
+                            rtRayRho.push(rho);
+                        }
+                    }
+                }
+            })();
+
+            // Shared RGB output buffer to avoid heap allocations in tight raytrace loops
+            const tmpAirRGB = [0, 0, 0];
+            const tmpReflRGB = [0, 0, 0];
+
+            /**
+             * Fast analytical ray-sphere intersection. Returns hit distance t > 0.001 or -1.
+             */
+            function hitSphere(ox, oy, oz, dx, dy, dz, cx, cy, cz, r) {
+                const lx = ox - cx;
+                const ly = oy - cy;
+                const lz = oz - cz;
+                const b = lx * dx + ly * dy + lz * dz;
+                const c = lx * lx + ly * ly + lz * lz - r * r;
+                const disc = b * b - c;
+                if (disc < 0) return -1;
+                const sq = Math.sqrt(disc);
+                const t1 = -b - sq;
+                if (t1 > 0.001) return t1;
+                const t2 = -b + sq;
+                return t2 > 0.001 ? t2 : -1;
+            }
+
+            /**
+             * Fast analytical ray against finite vertical cylinder (pier/umbrella post).
+             */
+            function hitVerticalPole(ox, oy, oz, dx, dy, dz, px, pz, r, yMin, yMax) {
+                const a = dx * dx + dz * dz;
+                if (a < 1e-8) return -1;
+                const lx = ox - px;
+                const lz = oz - pz;
+                const b = lx * dx + lz * dz;
+                const c = lx * lx + lz * lz - r * r;
+                const disc = b * b - a * c;
+                if (disc < 0) return -1;
+                const sq = Math.sqrt(disc);
+                let t = (-b - sq) / a;
+                if (t > 0.001) {
+                    const hy = oy + dy * t;
+                    if (hy >= yMin && hy <= yMax) return t;
+                }
+                t = (-b + sq) / a;
+                if (t > 0.001) {
+                    const hy = oy + dy * t;
+                    if (hy >= yMin && hy <= yMax) return t;
+                }
+                return -1;
+            }
+
+            /**
+             * Traces a refracted ray into the above-water world (y >= 0).
+             * Writes RGB [0..255] into outRGB.
+             */
+            function traceAboveWater(ox, oz, dx, dy, dz, outRGB) {
+                // 1. Sky Dome gradient + Horizon Shoreline + Sun
+                const elev = Math.max(0, dy);
+                // Deep cerulean zenith -> pale azure horizon
+                let r = 185 - elev * 150;
+                let g = 228 - elev * 115;
+                let b = 252 - elev * 42;
+
+                // Distant shoreline mountains / coastal trees near horizon (elev < 0.19)
+                const az = Math.atan2(dz, dx);
+                const mtnH = 0.085 + 0.045 * Math.sin(az * 3.0 + 0.7) + 0.028 * Math.sin(az * 7.0 - 1.2) + 0.014 * Math.cos(az * 13.0);
+                if (elev < mtnH) {
+                    if (elev < 0.032) {
+                        // Warm sandy shoreline band right at horizon
+                        r = 214; g = 188; b = 142;
+                    } else {
+                        // Coastal green-blue hills
+                        const tH = elev / mtnH;
+                        r = 44 + tH * 28;
+                        g = 98 + tH * 30;
+                        b = 76 + tH * 42;
+                    }
+                } else {
+                    // Sun disc & warm atmospheric halo
+                    const sunDot = dx * SUN_DIR.x + dy * SUN_DIR.y + dz * SUN_DIR.z;
+                    if (sunDot > 0.992) {
+                        r = 255; g = 252; b = 220;
+                    } else if (sunDot > 0.92) {
+                        const glow = Math.pow((sunDot - 0.92) / 0.072, 2.2);
+                        r = r + (255 - r) * glow * 0.92;
+                        g = g + (238 - g) * glow * 0.85;
+                        b = b + (165 - b) * glow * 0.65;
+                    }
+
+                    // Sky elevation & azimuth reference grid (shows 180° hemisphere compression!)
+                    if (state.showSkyGrid) {
+                        const elevDeg = Math.asin(Math.min(1, elev)) * RAD;
+                        const ringMod = elevDeg % 15;
+                        const azDeg = ((az * RAD) + 360) % 30;
+                        const onRing = ringMod < 0.95 || ringMod > 14.05;
+                        const onSpoke = (azDeg < 1.1 || azDeg > 28.9) && elevDeg < 82;
+                        if (onRing || onSpoke) {
+                            const alpha = onRing ? 0.28 : 0.18;
+                            r = r * (1 - alpha) + 255 * alpha;
+                            g = g * (1 - alpha) + 255 * alpha;
+                            b = b * (1 - alpha) + 255 * alpha;
+                        }
+                    }
+
+                    // Analytical fluffy clouds at sky altitude
+                    if (dy > 0.12) {
+                        for (let i = 0; i < CLOUDS.length; i++) {
+                            const cl = CLOUDS[i];
+                            const cx = cl.bx + Math.sin(state.simTime * cl.speed + i) * 1.4;
+                            const cz = cl.bz + Math.cos(state.simTime * cl.speed * 0.7 + i) * 0.8;
+                            const tc = hitSphere(ox, 0, oz, dx, dy, dz, cx, cl.y, cz, cl.r);
+                            if (tc > 0) {
+                                r = r * 0.18 + 250 * 0.82;
+                                g = g * 0.18 + 252 * 0.82;
+                                b = b * 0.18 + 255 * 0.82;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                // 2. Above-water 3D objects (closest intersection wins)
+                let bestT = 1e9;
+                let hitObj = null;
+                let hitType = 0; // 1 = sphere, 2 = pole
+
+                for (let i = 0; i < ABOVE_SPHERES.length; i++) {
+                    const sp = ABOVE_SPHERES[i];
+                    const t = hitSphere(ox, 0, oz, dx, dy, dz, sp.x, sp.y, sp.z, sp.r);
+                    if (t > 0 && t < bestT) {
+                        // For umbrella, only keep upper dome half (hy >= sp.y - 0.15)
+                        const hy = dy * t;
+                        if (sp.type === 'umbrella' && hy < sp.y - 0.12) continue;
+                        bestT = t;
+                        hitObj = sp;
+                        hitType = 1;
+                    }
+                }
+
+                for (let i = 0; i < POLES.length; i++) {
+                    const p = POLES[i];
+                    const t = hitVerticalPole(ox, 0, oz, dx, dy, dz, p.x, p.z, p.r, 0.0, p.yMax);
+                    if (t > 0 && t < bestT) {
+                        bestT = t;
+                        hitObj = p;
+                        hitType = 2;
+                    }
+                }
+
+                if (hitObj) {
+                    const hx = ox + dx * bestT;
+                    const hy = dy * bestT;
+                    const hz = oz + dz * bestT;
+
+                    if (hitType === 1) {
+                        const nx = (hx - hitObj.x) / hitObj.r;
+                        const ny = (hy - hitObj.y) / hitObj.r;
+                        const nz = (hz - hitObj.z) / hitObj.r;
+                        const ndl = Math.max(0.28, nx * SUN_DIR.x + ny * SUN_DIR.y + nz * SUN_DIR.z);
+
+                        if (hitObj.type === 'balloon') {
+                            // Vivid red & white beach-ball / hot-air balloon stripes
+                            const ang = Math.atan2(nz, nx);
+                            const stripe = Math.floor((ang + Math.PI) / (Math.PI / 4)) % 2 === 0;
+                            r = (stripe ? 245 : 252) * ndl;
+                            g = (stripe ? 48 : 248) * ndl;
+                            b = (stripe ? 62 : 244) * ndl;
+                        } else if (hitObj.type === 'buoy') {
+                            // Bright yellow floating buoy with red waterline band
+                            const band = Math.abs(ny) < 0.22;
+                            r = (band ? 239 : 252) * ndl;
+                            g = (band ? 68 : 211) * ndl;
+                            b = (band ? 68 : 42) * ndl;
+                        } else if (hitObj.type === 'kite') {
+                            // Vivid orange soaring glider/kite
+                            r = 255 * ndl;
+                            g = 128 * ndl;
+                            b = 26 * ndl;
+                        } else if (hitObj.type === 'umbrella') {
+                            // Alternating turquoise & warm orange beach umbrella panels
+                            const ang = Math.atan2(nz, nx);
+                            const seg = Math.floor((ang + Math.PI) / (Math.PI / 4)) % 2 === 0;
+                            r = (seg ? 251 : 14) * ndl;
+                            g = (seg ? 146 : 165) * ndl;
+                            b = (seg ? 60 : 233) * ndl;
+                        }
+                    } else if (hitType === 2) {
+                        const nx = (hx - hitObj.x) / hitObj.r;
+                        const nz = (hz - hitObj.z) / hitObj.r;
+                        const ndl = Math.max(0.35, nx * SUN_DIR.x + nz * SUN_DIR.z);
+                        r = hitObj.color[0] * ndl;
+                        g = hitObj.color[1] * ndl;
+                        b = hitObj.color[2] * ndl;
+                    }
+                }
+
+                outRGB[0] = r;
+                outRGB[1] = g;
+                outRGB[2] = b;
+            }
+
+            /**
+             * Traces a reflected underwater ray downward from (ox, 0, oz) with direction (dx, dy<0, dz).
+             * Renders the checkered seabed, coral boulders, swimming clownfish, and submerged pier post.
+             */
+            function traceUnderwater(ox, oz, dx, dy, dz, outRGB) {
+                let bestT = 1e9;
+                let r = 8, g = 34, b = 56;
+
+                // 1. Seabed plane intersection at y = BED_Y
+                if (dy < -1e-4) {
+                    const tBed = BED_Y / dy;
+                    if (tBed > 0) {
+                        bestT = tBed;
+                        const bx = ox + dx * tBed;
+                        const bz = oz + dz * tBed;
+                        // Crisp 1.0m checkered pool/reef seabed floor
+                        const checker = (Math.floor(bx) + Math.floor(bz)) & 1;
+                        const radialFade = Math.exp(-0.025 * Math.hypot(bx, bz));
+                        // Subtle animated underwater caustic shimmer
+                        const caustic = 0.08 * Math.sin(bx * 2.4 + state.simTime * 1.8) * Math.cos(bz * 2.4 - state.simTime * 1.4);
+
+                        if (checker === 0) {
+                            r = (18 + 26 * radialFade) + caustic * 40;
+                            g = (88 + 92 * radialFade) + caustic * 85;
+                            b = (122 + 88 * radialFade) + caustic * 70;
+                        } else {
+                            r = (10 + 14 * radialFade) + caustic * 25;
+                            g = (52 + 54 * radialFade) + caustic * 55;
+                            b = (86 + 68 * radialFade) + caustic * 55;
+                        }
+
+                        // Subtle dark ring outside tank extent so students feel the underwater scale
+                        if (Math.abs(bx) > TANK_HALF || Math.abs(bz) > TANK_HALF) {
+                            r *= 0.52; g *= 0.56; b *= 0.65;
+                        }
+                    }
+                }
+
+                // 2. Underwater coral spheres & swimming companion clownfish
+                for (let i = 0; i < UNDER_SPHERES.length; i++) {
+                    const sp = UNDER_SPHERES[i];
+                    const t = hitSphere(ox, 0, oz, dx, dy, dz, sp.x, sp.y, sp.z, sp.r);
+                    if (t > 0 && t < bestT) {
+                        bestT = t;
+                        const hx = ox + dx * t;
+                        const hy = dy * t;
+                        const hz = oz + dz * t;
+                        const nx = (hx - sp.x) / sp.r;
+                        const ny = (hy - sp.y) / sp.r;
+                        const nz = (hz - sp.z) / sp.r;
+                        const shade = Math.max(0.32, 0.55 + 0.45 * ny + 0.2 * nx);
+
+                        if (sp.type === 'clownfish') {
+                            // Bright orange & white clownfish stripe pattern
+                            const stripe = Math.abs(nx) < 0.24;
+                            r = (stripe ? 250 : 255) * shade;
+                            g = (stripe ? 250 : 112) * shade;
+                            b = (stripe ? 255 : 24) * shade;
+                        } else {
+                            r = sp.color[0] * shade;
+                            g = sp.color[1] * shade;
+                            b = sp.color[2] * shade;
+                        }
+                    }
+                }
+
+                // 3. Submerged wooden pier post (y from BED_Y to 0)
+                const pier = POLES[0];
+                const tPier = hitVerticalPole(ox, 0, oz, dx, dy, dz, pier.x, pier.z, pier.r, BED_Y, 0.0);
+                if (tPier > 0 && tPier < bestT) {
+                    bestT = tPier;
+                    const hx = ox + dx * tPier;
+                    const hz = oz + dz * tPier;
+                    const nx = (hx - pier.x) / pier.r;
+                    const shade = Math.max(0.35, 0.65 + 0.35 * nx);
+                    r = 148 * shade;
+                    g = 104 * shade;
+                    b = 72 * shade;
+                }
+
+                // Water depth absorption tint (gentle cyan-teal attenuation so distant TIR reflections stay crisp)
+                const fog = Math.min(0.46, 1.0 - Math.exp(-0.024 * Math.min(bestT, 28)));
+                outRGB[0] = r * (1 - fog) + 6 * fog;
+                outRGB[1] = g * (1 - fog) + 38 * fog;
+                outRGB[2] = b * (1 - fog) + 62 * fog;
+            }
+
+            /**
+             * Renders the entire 2D Fish-Eye pixel buffer using exact vector Snell's Law + Fresnel + TIR.
+             */
+            function renderFisheyePixels() {
+                const nw = state.nWater;
+                const eta = nw / N_AIR;
+                const d = state.fishDepth;
+                const ripples = state.showRipples;
+                const time = state.simTime;
+
+                const count = rtPixelIndices.length;
+                for (let i = 0; i < count; i++) {
+                    const idx = rtPixelIndices[i];
+                    const dx = rtRayDx[i];
+                    const dy = rtRayDy[i];
+                    const dz = rtRayDz[i];
+
+                    // Near-horizontal rays stay deep underwater
+                    if (dy < 0.015) {
+                        rtData[idx] = 6;
+                        rtData[idx + 1] = 32;
+                        rtData[idx + 2] = 54;
+                        rtData[idx + 3] = 255;
+                        continue;
+                    }
+
+                    // Hit point on water surface y = 0
+                    const tSurf = d / dy;
+                    const sx = tSurf * dx;
+                    const sz = tSurf * dz;
+
+                    // Surface normal (flat (0,1,0) by default, or gently rippled if toggled)
+                    let nx = 0, ny = 1, nz = 0;
+                    if (ripples) {
+                        const gx = 0.048 * Math.cos(sx * 1.9 + time * 2.4) + 0.032 * Math.sin(sz * 2.5 - time * 1.8);
+                        const gz = 0.048 * Math.sin(sz * 2.1 + time * 2.1) - 0.032 * Math.cos(sx * 2.3 + time * 1.6);
+                        const invLen = 1 / Math.sqrt(gx * gx + 1 + gz * gz);
+                        nx = gx * invLen;
+                        ny = invLen;
+                        nz = gz * invLen;
+                    }
+
+                    // Vector incidence cosine (ray going upward from water to air)
+                    const cosI = dx * nx + dy * ny + dz * nz;
+                    if (cosI <= 0.001) {
+                        rtData[idx] = 8;
+                        rtData[idx + 1] = 40;
+                        rtData[idx + 2] = 65;
+                        rtData[idx + 3] = 255;
+                        continue;
+                    }
+
+                    // Reflected ray direction (downward back into water)
+                    const rdx = dx - 2 * cosI * nx;
+                    const rdy = dy - 2 * cosI * ny;
+                    const rdz = dz - 2 * cosI * nz;
+
+                    // Check Snell's Law condition: sin^2(theta_air) = eta^2 * (1 - cos^2(theta_i))
+                    const sin2T = eta * eta * (1.0 - cosI * cosI);
+
+                    if (sin2T >= 1.0) {
+                        // TOTAL INTERNAL REFLECTION (100% reflected underwater mirror!)
+                        traceUnderwater(sx, sz, rdx, rdy, rdz, tmpReflRGB);
+                        rtData[idx] = tmpReflRGB[0];
+                        rtData[idx + 1] = tmpReflRGB[1];
+                        rtData[idx + 2] = tmpReflRGB[2];
+                        rtData[idx + 3] = 255;
+                    } else {
+                        // REFRACTION + FRESNEL PARTIAL REFLECTION (Inside Snell's Window)
+                        const cosT = Math.sqrt(1.0 - sin2T);
+                        const k = cosT - eta * cosI;
+                        const tdx = eta * dx + k * nx;
+                        const tdy = eta * dy + k * ny;
+                        const tdz = eta * dz + k * nz;
+
+                        // Unpolarized Fresnel reflectance R
+                        const rs = (nw * cosI - N_AIR * cosT) / (nw * cosI + N_AIR * cosT);
+                        const rp = (N_AIR * cosI - nw * cosT) / (N_AIR * cosI + nw * cosT);
+                        const R = 0.5 * (rs * rs + rp * rp);
+                        const T = 1.0 - R;
+
+                        traceAboveWater(sx, sz, tdx, tdy, tdz, tmpAirRGB);
+
+                        if (R > 0.03) {
+                            traceUnderwater(sx, sz, rdx, rdy, rdz, tmpReflRGB);
+                            rtData[idx] = tmpAirRGB[0] * T + tmpReflRGB[0] * R;
+                            rtData[idx + 1] = tmpAirRGB[1] * T + tmpReflRGB[1] * R;
+                            rtData[idx + 2] = tmpAirRGB[2] * T + tmpReflRGB[2] * R;
+                        } else {
+                            rtData[idx] = tmpAirRGB[0];
+                            rtData[idx + 1] = tmpAirRGB[1];
+                            rtData[idx + 2] = tmpAirRGB[2];
+                        }
+                        rtData[idx + 3] = 255;
+                    }
+                }
+
+                rtCtx.putImageData(rtImage, 0, 0);
+            }
+
+            // High-DPI Fisheye viewport metrics
+            let fW = 400, fH = 400, fCx = 200, fCy = 200, fR = 160;
+
+            function resizeFisheyeCanvas() {
+                const rect = fisheyeContainer.getBoundingClientRect();
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                fW = rect.width;
+                fH = rect.height;
+                fisheyeCanvas.width = Math.round(fW * dpr);
+                fisheyeCanvas.height = Math.round(fH * dpr);
+                fCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                fCx = fW * 0.5;
+                fCy = fH * 0.51;
+                fR = Math.min(fW * 0.43, fH * 0.40);
+                if (fW < 500) fR = Math.min(fR, fW / 2 - 46); // phones: leave room for the LEFT / RIGHT labels
+            }
+
+            /**
+             * Draws the 2D Fish-Eye circular view + crisp scientific vector overlays
+             * (Snell's Window critical ring, degree rings, directional labels, interactive ray probe).
+             */
+            function renderFisheyePane(opt) {
+                renderFisheyePixels();
+
+                // Dark lab backdrop
+                fCtx.fillStyle = '#060c18';
+                fCtx.fillRect(0, 0, fW, fH);
+
+                // Subtle radial vignette glow behind lens
+                const bgGrad = fCtx.createRadialGradient(fCx, fCy, fR * 0.85, fCx, fCy, fR * 1.18);
+                bgGrad.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
+                bgGrad.addColorStop(1, 'rgba(6, 12, 24, 0)');
+                fCtx.fillStyle = bgGrad;
+                fCtx.beginPath();
+                fCtx.arc(fCx, fCy, fR * 1.18, 0, Math.PI * 2);
+                fCtx.fill();
+
+                // Clip & draw upscaled raytraced fisheye disk
+                fCtx.save();
+                fCtx.beginPath();
+                fCtx.arc(fCx, fCy, fR, 0, Math.PI * 2);
+                fCtx.clip();
+                fCtx.imageSmoothingEnabled = true;
+                fCtx.drawImage(rtCanvas, fCx - fR, fCy - fR, fR * 2, fR * 2);
+
+                // Subtle polar elevation guide rings (30°, 60°) inside disk
+                fCtx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+                fCtx.lineWidth = 1;
+                [30, 60].forEach(deg => {
+                    const rr = (deg / 90) * fR;
+                    fCtx.beginPath();
+                    fCtx.arc(fCx, fCy, rr, 0, Math.PI * 2);
+                    fCtx.stroke();
+                });
+
+                // Subtle zenith crosshair
+                fCtx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+                fCtx.beginPath();
+                fCtx.moveTo(fCx - 7, fCy); fCtx.lineTo(fCx + 7, fCy);
+                fCtx.moveTo(fCx, fCy - 7); fCtx.lineTo(fCx, fCy + 7);
+                fCtx.stroke();
+
+                // Critical Angle Ring (Snell's Window Boundary)
+                if (state.showCone && opt.hasTIR) {
+                    const rCrit = (opt.thetaCDeg / 90) * fR;
+                    fCtx.save();
+                    fCtx.beginPath();
+                    fCtx.arc(fCx, fCy, rCrit, 0, Math.PI * 2);
+                    fCtx.strokeStyle = 'rgba(251, 191, 36, 0.92)';
+                    fCtx.lineWidth = 2;
+                    fCtx.setLineDash([6, 4]);
+                    fCtx.stroke();
+
+                    // Label on critical circle
+                    fCtx.setLineDash([]);
+                    fCtx.font = '700 10px JetBrains Mono, monospace';
+                    fCtx.textAlign = 'center';
+                    const lbl = `θc = ${opt.thetaCDeg.toFixed(1)}°`;
+                    const lw = fCtx.measureText(lbl).width + 10;
+                    const ly = fCy - rCrit;
+                    fCtx.fillStyle = 'rgba(11, 17, 32, 0.85)';
+                    fCtx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
+                    fCtx.lineWidth = 1;
+                    fCtx.beginPath();
+                    fCtx.roundRect(fCx - lw / 2, ly - 8, lw, 16, 4);
+                    fCtx.fill();
+                    fCtx.stroke();
+                    fCtx.fillStyle = '#fde68a';
+                    fCtx.fillText(lbl, fCx, ly + 3.5);
+                    fCtx.restore();
+                }
+
+                // Region labels (subtle pills inside TIR mirror when enough space)
+                if (opt.hasTIR && opt.thetaCDeg < 72) {
+                    const rMidTIR = ((opt.thetaCDeg + 90) * 0.5 / 90) * fR;
+                    fCtx.font = '600 9.5px Inter, sans-serif';
+                    fCtx.textAlign = 'center';
+                    fCtx.fillStyle = 'rgba(255, 228, 230, 0.85)';
+                    fCtx.fillText('TOTAL INTERNAL REFLECTION', fCx, fCy + rMidTIR + 3);
+                }
+
+                // Interactive Ray Probe Reticle
+                const probeRho = state.probeThetaDeg / 90;
+                const px = fCx + Math.cos(state.probePhi) * probeRho * fR;
+                const py = fCy + Math.sin(state.probePhi) * probeRho * fR;
+
+                // Connecting radial line from zenith to probe
+                fCtx.beginPath();
+                fCtx.moveTo(fCx, fCy);
+                fCtx.lineTo(px, py);
+                fCtx.strokeStyle = opt.isTIR ? 'rgba(255, 56, 56, 0.7)' : 'rgba(255, 90, 90, 0.65)';
+                fCtx.lineWidth = 1.5;
+                fCtx.setLineDash([3, 3]);
+                fCtx.stroke();
+                fCtx.setLineDash([]);
+
+                // Reticle outer halo
+                fCtx.beginPath();
+                fCtx.arc(px, py, 10, 0, Math.PI * 2);
+                fCtx.fillStyle = 'rgba(255, 48, 48, 0.22)';
+                fCtx.fill();
+                fCtx.strokeStyle = '#ff3838';
+                fCtx.lineWidth = 2;
+                fCtx.stroke();
+
+                // Reticle center dot
+                fCtx.beginPath();
+                fCtx.arc(px, py, 3, 0, Math.PI * 2);
+                fCtx.fillStyle = '#ffffff';
+                fCtx.fill();
+
+                fCtx.restore(); // end circular clip
+
+                // Crisp lens outer rim
+                fCtx.beginPath();
+                fCtx.arc(fCx, fCy, fR, 0, Math.PI * 2);
+                fCtx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+                fCtx.lineWidth = 2;
+                fCtx.stroke();
+
+                // Outer degree ticks & cardinal orientation labels matching 3D pane
+                fCtx.save();
+                fCtx.font = '600 9.5px JetBrains Mono, monospace';
+                fCtx.fillStyle = 'rgba(148, 163, 184, 0.82)';
+                fCtx.textAlign = 'center';
+                fCtx.textBaseline = 'middle';
+                fCtx.fillText('BACK (-Z)', fCx, fCy - fR - 12);
+                fCtx.fillText('FRONT (+Z)', fCx, fCy + fR + 12);
+                fCtx.textAlign = 'right';
+                fCtx.fillText('LEFT', fCx - fR - 8, fCy);
+                fCtx.textAlign = 'left';
+                fCtx.fillText('RIGHT', fCx + fR + 8, fCy);
+
+                // Zenith & 90° note
+                fCtx.textAlign = 'center';
+                fCtx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+                fCtx.fillText('0° (Zenith)', fCx, fCy + 14);
+                fCtx.restore();
+            }
+
+            // =========================================================================
+            // 5. RIGHT PANE: INTERACTIVE 3D WORLD (THREE.JS)
+            // =========================================================================
+            let scene, camera, renderer;
+            let fishGroup, snellConeMesh, snellRingMesh, snellFillMesh;
+            let kiteMesh, clownfishGroup, cloudMeshes = [];
+            let rayGroup, waterMesh;
+
+            // Orbit camera spherical coordinates
+            const camOrbit = {
+                theta: 0.44,   // azimuth around Y
+                phi: 1.18,     // polar from +Y
+                radius: 23.5,
+                targetY: -1.2,
+                targetTheta: 0.44,
+                targetPhi: 1.18,
+                targetRadius: 23.5,
+                targetLookY: -1.2,
+                dragging: false,
+                lastX: 0,
+                lastY: 0
+            };
+
+            /**
+             * Generates a procedural checkered seabed texture (no external image URLs).
+             */
+            function makeCheckeredSeabedTexture() {
+                const c = document.createElement('canvas');
+                c.width = 512;
+                c.height = 512;
+                const g = c.getContext('2d');
+                const tiles = 22; // Matches TANK_HALF*2 = 22.0m -> exact 1.0m tiles
+                const step = 512 / tiles;
+                for (let y = 0; y < tiles; y++) {
+                    for (let x = 0; x < tiles; x++) {
+                        g.fillStyle = ((x + y) & 1) === 0 ? '#2491b3' : '#125072';
+                        g.fillRect(x * step, y * step, step, step);
+                    }
+                }
+                const tex = new THREE.CanvasTexture(c);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                return tex;
+            }
+
+            /**
+             * Generates procedural vertical stripe texture for the balloon / umbrella.
+             */
+            function makeStripeTexture(colA, colB, stripes = 8) {
+                const c = document.createElement('canvas');
+                c.width = 256;
+                c.height = 128;
+                const g = c.getContext('2d');
+                const sw = 256 / stripes;
+                for (let i = 0; i < stripes; i++) {
+                    g.fillStyle = i % 2 === 0 ? colA : colB;
+                    g.fillRect(i * sw, 0, sw + 1, 128);
+                }
+                return new THREE.CanvasTexture(c);
+            }
+
+            function initThreeScene() {
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x0a1628);
+
+                const rect = threeContainer.getBoundingClientRect();
+                camera = new THREE.PerspectiveCamera(44, Math.max(1, rect.width) / Math.max(1, rect.height), 0.1, 120);
+
+                renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.setSize(rect.width, rect.height);
+                threeContainer.insertBefore(renderer.domElement, threeContainer.firstChild);
+
+                // Lighting
+                const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x0c4a6e, 0.95);
+                scene.add(hemiLight);
+
+                const sunLight = new THREE.DirectionalLight(0xfff7ed, 1.15);
+                sunLight.position.set(SUN_DIR.x * 20, SUN_DIR.y * 20, SUN_DIR.z * 20);
+                scene.add(sunLight);
+
+                const fillLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+                fillLight.position.set(-10, -4, 8);
+                scene.add(fillLight);
+
+                // Sky dome backdrop sphere (upper half bright blue sky, lower half deep ocean)
+                const skyCanvas = document.createElement('canvas');
+                skyCanvas.width = 64;
+                skyCanvas.height = 256;
+                const sCtx = skyCanvas.getContext('2d');
+                const skyGrad = sCtx.createLinearGradient(0, 0, 0, 256);
+                skyGrad.addColorStop(0.0, '#1e63b5');
+                skyGrad.addColorStop(0.36, '#6cb8ec');
+                skyGrad.addColorStop(0.49, '#bae6fd');
+                skyGrad.addColorStop(0.51, '#0b2540');
+                skyGrad.addColorStop(1.0, '#04101f');
+                sCtx.fillStyle = skyGrad;
+                sCtx.fillRect(0, 0, 64, 256);
+                const skyTex = new THREE.CanvasTexture(skyCanvas);
+                const skyDome = new THREE.Mesh(
+                    new THREE.SphereGeometry(75, 32, 24),
+                    new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide })
+                );
+                scene.add(skyDome);
+
+                // Glowing Sun in 3D sky
+                const sunMesh = new THREE.Mesh(
+                    new THREE.SphereGeometry(1.15, 24, 24),
+                    new THREE.MeshBasicMaterial({ color: 0xfff3b0 })
+                );
+                sunMesh.position.set(SUN_DIR.x * 22, SUN_DIR.y * 22, SUN_DIR.z * 22);
+                scene.add(sunMesh);
+
+                // Fluffy 3D Clouds
+                const cloudMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.9 });
+                CLOUDS.forEach(cl => {
+                    const grp = new THREE.Group();
+                    const s1 = new THREE.Mesh(new THREE.SphereGeometry(cl.r * 0.65, 16, 12), cloudMat);
+                    const s2 = new THREE.Mesh(new THREE.SphereGeometry(cl.r * 0.48, 14, 10), cloudMat);
+                    s2.position.set(cl.r * 0.48, -0.15, 0.2);
+                    const s3 = new THREE.Mesh(new THREE.SphereGeometry(cl.r * 0.44, 14, 10), cloudMat);
+                    s3.position.set(-cl.r * 0.45, -0.18, -0.15);
+                    grp.add(s1, s2, s3);
+                    grp.position.set(cl.bx, cl.y, cl.bz);
+                    scene.add(grp);
+                    cloudMeshes.push(grp);
+                });
+
+                // Checkered Seabed Floor (y = BED_Y)
+                const seabed = new THREE.Mesh(
+                    new THREE.PlaneGeometry(TANK_HALF * 2, TANK_HALF * 2),
+                    new THREE.MeshLambertMaterial({ map: makeCheckeredSeabedTexture() })
+                );
+                seabed.rotation.x = -Math.PI / 2;
+                seabed.position.y = BED_Y;
+                scene.add(seabed);
+
+                // Subtle Glass Tank Volume Edges (underwater region y = 0 to BED_Y)
+                const tankGeom = new THREE.BoxGeometry(TANK_HALF * 2, Math.abs(BED_Y), TANK_HALF * 2);
+                const tankEdges = new THREE.EdgesGeometry(tankGeom);
+                const tankWire = new THREE.LineSegments(
+                    tankEdges,
+                    new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28 })
+                );
+                tankWire.position.y = BED_Y * 0.5;
+                scene.add(tankWire);
+
+                // Subtle translucent underwater side walls
+                const sideWallMat = new THREE.MeshBasicMaterial({
+                    color: 0x0c4a6e,
+                    transparent: true,
+                    opacity: 0.11,
+                    side: THREE.DoubleSide,
+                    depthWrite: false
+                });
+                const wallGeom = new THREE.PlaneGeometry(TANK_HALF * 2, Math.abs(BED_Y));
+                [
+                    { x: 0, z: -TANK_HALF, ry: 0 },
+                    { x: 0, z: TANK_HALF, ry: Math.PI },
+                    { x: -TANK_HALF, z: 0, ry: Math.PI / 2 },
+                    { x: TANK_HALF, z: 0, ry: -Math.PI / 2 }
+                ].forEach(w => {
+                    const wall = new THREE.Mesh(wallGeom, sideWallMat);
+                    wall.position.set(w.x, BED_Y * 0.5, w.z);
+                    wall.rotation.y = w.ry;
+                    scene.add(wall);
+                });
+
+                // Water Surface Plane (y = 0)
+                waterMesh = new THREE.Mesh(
+                    new THREE.PlaneGeometry(TANK_HALF * 2, TANK_HALF * 2, 24, 24),
+                    new THREE.MeshPhongMaterial({
+                        color: 0x38bdf8,
+                        emissive: 0x07263d,
+                        specular: 0xe0f2fe,
+                        shininess: 85,
+                        transparent: true,
+                        opacity: 0.28,
+                        side: THREE.DoubleSide,
+                        depthWrite: false
+                    })
+                );
+                waterMesh.rotation.x = -Math.PI / 2;
+                scene.add(waterMesh);
+
+                // =============================================================
+                // MATCHING 3D ABOVE-WATER OBJECTS
+                // =============================================================
+                // 1. Red & White Striped Balloon / Beach Ball
+                const bData = ABOVE_SPHERES[0];
+                const balloonMesh = new THREE.Mesh(
+                    new THREE.SphereGeometry(bData.r, 28, 20),
+                    new THREE.MeshPhongMaterial({ map: makeStripeTexture('#ef4444', '#f8fafc', 8), shininess: 40 })
+                );
+                balloonMesh.position.set(bData.x, bData.y, bData.z);
+                scene.add(balloonMesh);
+
+                // 2. Floating Yellow Buoy / Duck on water surface
+                const buoyData = ABOVE_SPHERES[1];
+                const buoyGroup = new THREE.Group();
+                const buoyBody = new THREE.Mesh(
+                    new THREE.SphereGeometry(buoyData.r, 22, 16),
+                    new THREE.MeshPhongMaterial({ color: 0xfacc15, shininess: 50 })
+                );
+                const buoyBand = new THREE.Mesh(
+                    new THREE.CylinderGeometry(buoyData.r * 1.01, buoyData.r * 1.01, 0.16, 22),
+                    new THREE.MeshPhongMaterial({ color: 0xef4444 })
+                );
+                buoyGroup.add(buoyBody, buoyBand);
+                buoyGroup.position.set(buoyData.x, buoyData.y, buoyData.z);
+                scene.add(buoyGroup);
+
+                // 3. Soaring Orange Kite / Glider
+                const kiteData = ABOVE_SPHERES[2];
+                kiteMesh = new THREE.Mesh(
+                    new THREE.SphereGeometry(kiteData.r, 18, 14),
+                    new THREE.MeshPhongMaterial({ color: 0xff7b1a, emissive: 0x451a03, shininess: 40 })
+                );
+                kiteMesh.scale.set(1.25, 0.65, 1.0);
+                scene.add(kiteMesh);
+
+                // 4. Striped Beach Umbrella Canopy + Pole
+                const umbData = ABOVE_SPHERES[3];
+                const umbDome = new THREE.Mesh(
+                    new THREE.SphereGeometry(umbData.r, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.54),
+                    new THREE.MeshPhongMaterial({
+                        map: makeStripeTexture('#fb923c', '#0ea5e9', 8),
+                        side: THREE.DoubleSide
+                    })
+                );
+                umbDome.position.set(umbData.x, umbData.y, umbData.z);
+                scene.add(umbDome);
+
+                const umbPoleData = POLES[1];
+                const umbPole = new THREE.Mesh(
+                    new THREE.CylinderGeometry(umbPoleData.r, umbPoleData.r, umbPoleData.yMax, 12),
+                    new THREE.MeshPhongMaterial({ color: 0xdbeafe })
+                );
+                umbPole.position.set(umbPoleData.x, umbPoleData.yMax * 0.5, umbPoleData.z);
+                scene.add(umbPole);
+
+                // 5. Pier Post spanning BOTH above and below water!
+                const pierData = POLES[0];
+                const pierHeight = pierData.yMax - pierData.yMin;
+                const pierMesh = new THREE.Mesh(
+                    new THREE.CylinderGeometry(pierData.r, pierData.r, pierHeight, 16),
+                    new THREE.MeshLambertMaterial({ color: 0xa87044 })
+                );
+                pierMesh.position.set(pierData.x, (pierData.yMax + pierData.yMin) * 0.5, pierData.z);
+                scene.add(pierMesh);
+
+                // =============================================================
+                // MATCHING 3D UNDERWATER OBJECTS
+                // =============================================================
+                // Companion Swimming Clownfish
+                clownfishGroup = new THREE.Group();
+                const cfBody = new THREE.Mesh(
+                    new THREE.SphereGeometry(UNDER_SPHERES[0].r, 18, 14),
+                    new THREE.MeshPhongMaterial({ map: makeStripeTexture('#ff6a14', '#ffffff', 6) })
+                );
+                cfBody.scale.set(1.25, 0.88, 0.72);
+                const cfTail = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.24, 0.42, 4),
+                    new THREE.MeshPhongMaterial({ color: 0xff7b1a })
+                );
+                cfTail.rotation.z = -Math.PI / 2;
+                cfTail.position.x = -0.45;
+                clownfishGroup.add(cfBody, cfTail);
+                scene.add(clownfishGroup);
+
+                // Underwater colored balls on seabed (farther out so they reflect in TIR mirror)
+                for (let i = 1; i < UNDER_SPHERES.length; i++) {
+                    const sp = UNDER_SPHERES[i];
+                    const col = (sp.color[0] << 16) | (sp.color[1] << 8) | sp.color[2];
+                    const coral = new THREE.Mesh(
+                        new THREE.SphereGeometry(sp.r, 24, 18),
+                        new THREE.MeshPhongMaterial({ color: col, shininess: 48 })
+                    );
+                    coral.position.set(sp.x, sp.y, sp.z);
+                    scene.add(coral);
+                }
+
+                // =============================================================
+                // OBSERVER FISH AT (0, -fishDepth, 0)
+                // =============================================================
+                fishGroup = new THREE.Group();
+                const fishBody = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.32, 20, 16),
+                    new THREE.MeshPhongMaterial({ color: 0x22d3ee, emissive: 0x083344, shininess: 70 })
+                );
+                fishBody.scale.set(1.45, 0.85, 0.72);
+                const fishTail = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.24, 0.46, 4),
+                    new THREE.MeshPhongMaterial({ color: 0x38bdf8 })
+                );
+                fishTail.rotation.z = -Math.PI / 2;
+                fishTail.position.set(-0.48, 0, 0);
+                // Glowing eye marker at optical center (0, 0, 0)
+                const eyeWhite = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.10, 12, 12),
+                    new THREE.MeshBasicMaterial({ color: 0xffffff })
+                );
+                eyeWhite.position.set(0.22, 0.10, 0.16);
+                const eyeWhite2 = eyeWhite.clone();
+                eyeWhite2.position.z = -0.16;
+                const eyeOrigin = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.08, 12, 12),
+                    new THREE.MeshBasicMaterial({ color: 0xff3838 })
+                );
+                fishGroup.add(fishBody, fishTail, eyeWhite, eyeWhite2, eyeOrigin);
+                scene.add(fishGroup);
+
+                // =============================================================
+                // SNELL'S WINDOW 3D CRITICAL CONE & SURFACE RING
+                // =============================================================
+                // Inverted cone (apex at fish eye, open circular base on water surface y = 0)
+                const coneGeom = new THREE.ConeGeometry(1, 1, 48, 1, true);
+                // Shift & flip so apex is at y = -1 and base circle of radius 1 is at y = 0
+                coneGeom.rotateX(Math.PI);
+                coneGeom.translate(0, -0.5, 0);
+                snellConeMesh = new THREE.Mesh(
+                    coneGeom,
+                    new THREE.MeshBasicMaterial({
+                        color: 0xfbbf24,
+                        transparent: true,
+                        opacity: 0.14,
+                        side: THREE.DoubleSide,
+                        depthWrite: false
+                    })
+                );
+                scene.add(snellConeMesh);
+
+                // Glowing circular ring on water surface marking Snell's Window boundary
+                const ringGeom = new THREE.RingGeometry(0.96, 1.04, 64);
+                ringGeom.rotateX(-Math.PI / 2);
+                snellRingMesh = new THREE.Mesh(
+                    ringGeom,
+                    new THREE.MeshBasicMaterial({
+                        color: 0xfbbf24,
+                        transparent: true,
+                        opacity: 0.92,
+                        side: THREE.DoubleSide,
+                        depthWrite: false
+                    })
+                );
+                snellRingMesh.position.y = 0.015;
+                scene.add(snellRingMesh);
+
+                // Bright translucent disc inside Snell's Window on water surface
+                const fillGeom = new THREE.CircleGeometry(1, 64);
+                fillGeom.rotateX(-Math.PI / 2);
+                snellFillMesh = new THREE.Mesh(
+                    fillGeom,
+                    new THREE.MeshBasicMaterial({
+                        color: 0xe0f2fe,
+                        transparent: true,
+                        opacity: 0.16,
+                        side: THREE.DoubleSide,
+                        depthWrite: false
+                    })
+                );
+                snellFillMesh.position.y = 0.01;
+                scene.add(snellFillMesh);
+
+                // Container for dynamically rebuilt 3D Light Ray + Normal + Apparent Line of Sight
+                rayGroup = new THREE.Group();
+                scene.add(rayGroup);
+            }
+
+            /**
+             * Helper to add a glowing 3D beam cylinder + directional arrowhead cone between points A and B.
+             */
+            function addBeamSegment(parent, pStart, pEnd, colorHex, radius = 0.036, addArrow = true) {
+                const dir = new THREE.Vector3().subVectors(pEnd, pStart);
+                const len = dir.length();
+                if (len < 0.02) return;
+
+                const cyl = new THREE.Mesh(
+                    new THREE.CylinderGeometry(radius, radius, len, 10),
+                    new THREE.MeshBasicMaterial({ color: colorHex })
+                );
+                const mid = new THREE.Vector3().addVectors(pStart, pEnd).multiplyScalar(0.5);
+                cyl.position.copy(mid);
+                cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+                parent.add(cyl);
+
+                if (addArrow && len > 0.7) {
+                    const cone = new THREE.Mesh(
+                        new THREE.ConeGeometry(radius * 2.8, radius * 7.2, 10),
+                        new THREE.MeshBasicMaterial({ color: colorHex })
+                    );
+                    cone.position.copy(mid);
+                    cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+                    parent.add(cone);
+                }
+            }
+
+            /**
+             * Updates the 3D Snell's Cone, Fish Depth, and Synchronized 3D Light Ray.
+             */
+            function updateThreeScene(opt) {
+                // Position observer fish
+                fishGroup.position.set(0, -opt.d, 0);
+
+                // Update animated objects in 3D
+                const kite = ABOVE_SPHERES[2];
+                kiteMesh.position.set(kite.x, kite.y, kite.z);
+
+                const cf = UNDER_SPHERES[0];
+                clownfishGroup.position.set(cf.x, cf.y, cf.z);
+                clownfishGroup.rotation.y = -state.simTime * 0.42 + Math.PI / 2;
+
+                CLOUDS.forEach((cl, i) => {
+                    cloudMeshes[i].position.x = cl.bx + Math.sin(state.simTime * cl.speed + i) * 1.4;
+                    cloudMeshes[i].position.z = cl.bz + Math.cos(state.simTime * cl.speed * 0.7 + i) * 0.8;
+                });
+
+                // Update Snell's Window Cone & Surface Ring
+                const showValidCone = state.showCone && opt.hasTIR && opt.windowRadius < 18;
+                snellConeMesh.visible = showValidCone;
+                snellRingMesh.visible = showValidCone;
+                snellFillMesh.visible = showValidCone;
+                if (showValidCone) {
+                    const Rw = opt.windowRadius;
+                    snellConeMesh.scale.set(Rw, opt.d, Rw);
+                    snellRingMesh.scale.set(Rw, 1, Rw);
+                    snellFillMesh.scale.set(Rw, 1, Rw);
+                }
+
+                // Clear and rebuild synchronized 3D Light Ray
+                while (rayGroup.children.length > 0) {
+                    const child = rayGroup.children.pop();
+                    if (child.geometry) child.geometry.dispose();
+                    if (child.material) child.material.dispose();
+                }
+
+                rayGroup.visible = state.show3DRay;
+                if (state.show3DRay) {
+                    const pFish = new THREE.Vector3(0, -opt.d, 0);
+                    const pSurf = new THREE.Vector3(opt.sx, 0, opt.sz);
+
+                    // 1. Dashed vertical Normal line at surface hit point
+                    const normGeom = new THREE.BufferGeometry().setFromPoints([
+                        new THREE.Vector3(opt.sx, -2.0, opt.sz),
+                        new THREE.Vector3(opt.sx, 2.2, opt.sz)
+                    ]);
+                    const normLine = new THREE.Line(
+                        normGeom,
+                        new THREE.LineDashedMaterial({ color: 0xcbd5e1, dashSize: 0.18, gapSize: 0.14 })
+                    );
+                    normLine.computeLineDistances();
+                    rayGroup.add(normLine);
+
+                    // Surface hit marker dot
+                    const hitDot = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.11, 14, 14),
+                        new THREE.MeshBasicMaterial({ color: opt.isTIR ? 0xfb7185 : 0xfbbf24 })
+                    );
+                    hitDot.position.copy(pSurf);
+                    rayGroup.add(hitDot);
+
+                    // 2. Underwater ray segment traveling FROM surface INTO fish's eye
+                    addBeamSegment(rayGroup, pSurf, pFish, 0xff3838, 0.042, true);
+
+                    if (opt.isTIR) {
+                        // TOTAL INTERNAL REFLECTION: Light travels from seabed/underwater -> reflects off surface -> enters fish's eye!
+                        const rdx = opt.dx;
+                        const rdy = -opt.dy;
+                        const rdz = opt.dz;
+                        const tBed = Math.min(Math.abs(BED_Y / Math.min(rdy, -0.05)), 18.0);
+                        const pSource = new THREE.Vector3(opt.sx + rdx * tBed, rdy * tBed, opt.sz + rdz * tBed);
+                        addBeamSegment(rayGroup, pSource, pSurf, 0xff3838, 0.042, true);
+
+                        // Glowing source dot on seabed/underwater
+                        const srcDot = new THREE.Mesh(
+                            new THREE.SphereGeometry(0.12, 12, 12),
+                            new THREE.MeshBasicMaterial({ color: 0xff6b6b })
+                        );
+                        srcDot.position.copy(pSource);
+                        rayGroup.add(srcDot);
+                    } else {
+                        // REFRACTION: Light travels from above-water sky/object -> bends at surface -> enters fish's eye!
+                        const sinAir = Math.sin(opt.thetaAir);
+                        const cosAir = Math.cos(opt.thetaAir);
+                        const airDx = sinAir * Math.cos(opt.phi);
+                        const airDy = cosAir;
+                        const airDz = sinAir * Math.sin(opt.phi);
+
+                        const airLen = 4.6;
+                        const pAirSource = new THREE.Vector3(
+                            opt.sx + airDx * airLen,
+                            opt.isCritical ? 0.06 : airDy * airLen,
+                            opt.sz + airDz * airLen
+                        );
+                        addBeamSegment(rayGroup, pAirSource, pSurf, 0xff3838, 0.042, true);
+
+                        // Dashed Apparent Line of Sight (where the fish perceives the above-water object to be!)
+                        const pApparent = new THREE.Vector3(
+                            opt.sx + opt.dx * 3.8,
+                            opt.dy * 3.8,
+                            opt.sz + opt.dz * 3.8
+                        );
+                        const appGeom = new THREE.BufferGeometry().setFromPoints([pSurf, pApparent]);
+                        const appLine = new THREE.Line(
+                            appGeom,
+                            new THREE.LineDashedMaterial({ color: 0x7dd3fc, dashSize: 0.22, gapSize: 0.16 })
+                        );
+                        appLine.computeLineDistances();
+                        rayGroup.add(appLine);
+                    }
+                }
+
+                // Smooth camera orbit interpolation
+                camOrbit.theta += (camOrbit.targetTheta - camOrbit.theta) * 0.14;
+                camOrbit.phi += (camOrbit.targetPhi - camOrbit.phi) * 0.14;
+                camOrbit.radius += (camOrbit.targetRadius - camOrbit.radius) * 0.14;
+                camOrbit.targetY += (camOrbit.targetLookY - camOrbit.targetY) * 0.14;
+
+                camera.position.set(
+                    camOrbit.radius * Math.sin(camOrbit.phi) * Math.sin(camOrbit.theta),
+                    camOrbit.targetY + camOrbit.radius * Math.cos(camOrbit.phi),
+                    camOrbit.radius * Math.sin(camOrbit.phi) * Math.cos(camOrbit.theta)
+                );
+                camera.lookAt(0, camOrbit.targetY, 0);
+
+                renderer.render(scene, camera);
+            }
+
+            function resizeThree() {
+                if (!renderer || !camera) return;
+                const rect = threeContainer.getBoundingClientRect();
+                camera.aspect = Math.max(1, rect.width) / Math.max(1, rect.height);
+                camera.updateProjectionMatrix();
+                renderer.setSize(rect.width, rect.height);
+            }
+
+            // =========================================================================
+            // 6. ANIMATED SCENE OBJECTS & UI SYNCHRONIZATION
+            // =========================================================================
+            function updateDynamicObjects(dt) {
+                if (!state.paused) {
+                    state.simTime += dt;
+                }
+                const t = state.simTime;
+
+                // Circling orange glider/kite above water
+                const kite = ABOVE_SPHERES[2];
+                kite.x = Math.cos(t * 0.55) * 2.3;
+                kite.z = Math.sin(t * 0.55) * 2.0 - 0.5;
+                kite.y = 3.35 + Math.sin(t * 1.4) * 0.25;
+
+                // Gently bobbing floating yellow buoy on water surface
+                ABOVE_SPHERES[1].y = 0.42 + Math.sin(t * 2.2) * 0.05;
+
+                // Companion underwater clownfish swimming smoothly around the TIR mirror zone
+                const cf = UNDER_SPHERES[0];
+                cf.x = Math.cos(t * 0.42) * 8.6;
+                cf.z = Math.sin(t * 0.42) * 8.2;
+                cf.y = BED_Y + 1.15 + Math.sin(t * 1.5) * 0.18;
+            }
+
+            function updateUI(opt) {
+                valNw.textContent = opt.nw.toFixed(2);
+                valDepth.textContent = `${opt.d.toFixed(2)} m`;
+                valProbe.textContent = `${state.probeThetaDeg.toFixed(1)}°`;
+                sliderNw.value = opt.nw.toFixed(2);
+                sliderDepth.value = opt.d.toFixed(2);
+                sliderProbe.value = state.probeThetaDeg.toFixed(1);
+
+                btnSnapTc.disabled = !opt.hasTIR;
+
+                roTc.textContent = opt.hasTIR ? `${opt.thetaCDeg.toFixed(1)}°` : '90.0°';
+                roCone.textContent = opt.hasTIR ? `${(opt.thetaCDeg * 2).toFixed(1)}°` : '180°';
+                roRadius.textContent = opt.hasTIR ? `${opt.windowRadius.toFixed(2)} m` : '∞';
+
+                if (opt.isTIR) {
+                    roTair.textContent = 'TIR!';
+                    roTair.className = 'readout-val font-mono-num font-bold text-rose-400';
+                    fisheyeMiniReadout.textContent = `θ = ${state.probeThetaDeg.toFixed(1)}° • TIR (100% Mirror)`;
+
+                    statusBadge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold border transition-colors bg-rose-500/20 border-rose-400/60 text-rose-300 tir-glow shrink-0';
+                    statusDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
+                    statusText.textContent = 'Outside Snell\'s Window — Total Internal Reflection (Seabed Mirror)';
+                } else if (opt.isCritical) {
+                    roTair.textContent = '90.0°';
+                    roTair.className = 'readout-val font-mono-num font-bold text-amber-400';
+                    fisheyeMiniReadout.textContent = `θ = θc (${opt.thetaCDeg.toFixed(1)}°) • Grazing Horizon`;
+
+                    statusBadge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold border transition-colors bg-amber-500/20 border-amber-400/60 text-amber-300 shrink-0';
+                    statusDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+                    statusText.textContent = 'Critical Angle (θ = θc) — Horizon Compressed to Edge of Window';
+                } else {
+                    roTair.textContent = `${opt.thetaAirDeg.toFixed(1)}°`;
+                    roTair.className = 'readout-val font-mono-num font-bold text-sky-400';
+                    fisheyeMiniReadout.textContent = `θ = ${state.probeThetaDeg.toFixed(1)}° → Air ${opt.thetaAirDeg.toFixed(1)}° (R=${(opt.fresnelR * 100).toFixed(0)}%)`;
+
+                    statusBadge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold border transition-colors bg-sky-500/15 border-sky-400/40 text-sky-300 shrink-0';
+                    statusDot.className = 'w-1.5 h-1.5 rounded-full bg-sky-400';
+                    statusText.textContent = opt.hasTIR
+                        ? 'Inside Snell\'s Window — Above-Water Sky Refracted into Cone'
+                        : 'Matched Index (n = 1.00) — No Refraction or TIR';
+                }
+            }
+
+            // =========================================================================
+            // 7. USER INTERACTIONS (2D PROBE DRAG, 3D ORBIT, CONTROLS)
+            // =========================================================================
+            function setProbeFromFisheyeEvent(e) {
+                const rect = fisheyeCanvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                const dx = (clientX - rect.left) - fCx;
+                const dy = (clientY - rect.top) - fCy;
+                const rho = Math.min(82 / 90, Math.hypot(dx, dy) / Math.max(1, fR));
+                state.probeThetaDeg = rho * 90;
+                if (rho > 0.01) {
+                    state.probePhi = Math.atan2(dy, dx);
+                }
+            }
+
+            fisheyeCanvas.addEventListener('mousedown', (e) => {
+                state.isDraggingProbe = true;
+                setProbeFromFisheyeEvent(e);
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (state.isDraggingProbe) setProbeFromFisheyeEvent(e);
+            });
+            window.addEventListener('mouseup', () => { state.isDraggingProbe = false; });
+
+            fisheyeCanvas.addEventListener('touchstart', (e) => {
+                const r0 = fisheyeCanvas.getBoundingClientRect();
+                const t0 = e.touches[0];
+                if (Math.hypot(t0.clientX - r0.left - fCx, t0.clientY - r0.top - fCy) > fR + 24) return; // outside the view: scroll
+                e.preventDefault();
+                state.isDraggingProbe = true;
+                setProbeFromFisheyeEvent(e);
+            }, { passive: false });
+            window.addEventListener('touchmove', (e) => {
+                if (!state.isDraggingProbe) return;
+                e.preventDefault();
+                setProbeFromFisheyeEvent(e);
+            }, { passive: false });
+            window.addEventListener('touchend', () => { state.isDraggingProbe = false; });
+
+            // 3D Camera Orbit (Mouse + Touch + Wheel)
+            threeContainer.addEventListener('mousedown', (e) => {
+                if (e.target.closest('button')) return;
+                camOrbit.dragging = true;
+                camOrbit.lastX = e.clientX;
+                camOrbit.lastY = e.clientY;
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (!camOrbit.dragging) return;
+                const dx = e.clientX - camOrbit.lastX;
+                const dy = e.clientY - camOrbit.lastY;
+                camOrbit.lastX = e.clientX;
+                camOrbit.lastY = e.clientY;
+                camOrbit.targetTheta -= dx * 0.0075;
+                camOrbit.targetPhi = Math.max(0.18, Math.min(Math.PI - 0.18, camOrbit.targetPhi - dy * 0.0075));
+            });
+            window.addEventListener('mouseup', () => { camOrbit.dragging = false; });
+
+            threeContainer.addEventListener('touchstart', (e) => {
+                if (e.target.closest('button') || e.touches.length !== 1) return;
+                camOrbit.dragging = true;
+                camOrbit.lastX = e.touches[0].clientX;
+                camOrbit.lastY = e.touches[0].clientY;
+            }, { passive: true });
+            threeContainer.addEventListener('touchmove', (e) => {
+                if (!camOrbit.dragging || e.touches.length !== 1) return;
+                e.preventDefault();
+                const dx = e.touches[0].clientX - camOrbit.lastX;
+                const dy = e.touches[0].clientY - camOrbit.lastY;
+                camOrbit.lastX = e.touches[0].clientX;
+                camOrbit.lastY = e.touches[0].clientY;
+                camOrbit.targetTheta -= dx * 0.0085;
+                camOrbit.targetPhi = Math.max(0.18, Math.min(Math.PI - 0.18, camOrbit.targetPhi - dy * 0.0085));
+            }, { passive: false });
+            threeContainer.addEventListener('touchend', () => { camOrbit.dragging = false; });
+
+            let pinchDist = null;
+            const touchGap = (e) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+            threeContainer.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 2) { camOrbit.dragging = false; pinchDist = touchGap(e); }
+            }, { passive: true });
+            threeContainer.addEventListener('touchmove', (e) => {
+                if (e.touches.length !== 2 || !pinchDist) return;
+                e.preventDefault();
+                const d = touchGap(e);
+                if (d > 10) camOrbit.targetRadius = Math.max(8.5, Math.min(42, camOrbit.targetRadius * pinchDist / d));
+                pinchDist = d;
+            }, { passive: false });
+            threeContainer.addEventListener('touchend', (e) => { if (e.touches.length < 2) pinchDist = null; });
+
+            threeContainer.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                camOrbit.targetRadius = Math.max(8.5, Math.min(42, camOrbit.targetRadius + e.deltaY * 0.016));
+            }, { passive: false });
+
+            // 3D Camera Preset Buttons
+            document.querySelectorAll('.cam-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.cam-btn').forEach(b => {
+                        b.className = 'cam-btn btn-chip px-2 py-0.5 rounded text-slate-300 hover:bg-slate-800 font-medium';
+                    });
+                    btn.className = 'cam-btn btn-chip px-2 py-0.5 rounded bg-sky-500/25 text-sky-200 font-semibold';
+
+                    const mode = btn.dataset.cam;
+                    if (mode === 'split') {
+                        camOrbit.targetTheta = 0.44; camOrbit.targetPhi = 1.18; camOrbit.targetRadius = 23.5; camOrbit.targetLookY = -1.2;
+                    } else if (mode === 'side') {
+                        camOrbit.targetTheta = 0.0; camOrbit.targetPhi = 1.48; camOrbit.targetRadius = 23.0; camOrbit.targetLookY = -1.0;
+                    } else if (mode === 'under') {
+                        camOrbit.targetTheta = 0.52; camOrbit.targetPhi = 1.84; camOrbit.targetRadius = 18.0; camOrbit.targetLookY = -2.0;
+                    } else if (mode === 'top') {
+                        camOrbit.targetTheta = 0.0; camOrbit.targetPhi = 0.24; camOrbit.targetRadius = 27.0; camOrbit.targetLookY = -0.5;
+                    }
+                });
+            });
+
+            // Sliders & Controls
+            sliderNw.addEventListener('input', (e) => {
+                state.nWater = parseFloat(e.target.value);
+                highlightPresetBtn(state.nWater);
+            });
+            sliderDepth.addEventListener('input', (e) => {
+                state.fishDepth = parseFloat(e.target.value);
+            });
+            sliderProbe.addEventListener('input', (e) => {
+                state.probeThetaDeg = parseFloat(e.target.value);
+            });
+
+            btnSnapTc.addEventListener('click', () => {
+                const opt = computeOpticalSummary();
+                if (opt.hasTIR) {
+                    state.probeThetaDeg = Math.min(82, opt.thetaCDeg);
+                }
+            });
+
+            function highlightPresetBtn(nVal) {
+                document.querySelectorAll('.preset-n').forEach(btn => {
+                    const match = Math.abs(parseFloat(btn.dataset.n) - nVal) < 0.005;
+                    btn.className = match
+                        ? 'preset-n btn-chip px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-semibold hover:bg-cyan-500/30'
+                        : 'preset-n btn-chip px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-medium hover:bg-slate-700';
+                });
+            }
+
+            document.querySelectorAll('.preset-n').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.nWater = parseFloat(btn.dataset.n);
+                    highlightPresetBtn(state.nWater);
+                });
+            });
+
+            btnPlayPause.addEventListener('click', () => {
+                state.paused = !state.paused;
+                btnPlayPause.innerHTML = state.paused ? '&#9654; Play' : '&#9646;&#9646; Pause';
+            });
+
+            chkCone.addEventListener('change', (e) => { state.showCone = e.target.checked; });
+            chkSkyGrid.addEventListener('change', (e) => { state.showSkyGrid = e.target.checked; });
+            chkRay.addEventListener('change', (e) => { state.show3DRay = e.target.checked; });
+            chkRipples.addEventListener('change', (e) => { state.showRipples = e.target.checked; });
+
+            window.addEventListener('resize', () => {
+                resizeFisheyeCanvas();
+                resizeThree();
+            });
+
+            // =========================================================================
+            // 8. MAIN ANIMATION LOOP
+            // =========================================================================
+            let lastTs = 0;
+            function animate(ts) {
+                if (!lastTs) lastTs = ts;
+                const dt = Math.min((ts - lastTs) / 1000, 0.05);
+                lastTs = ts;
+
+                updateDynamicObjects(dt);
+                const opt = computeOpticalSummary();
+                updateUI(opt);
+                renderFisheyePane(opt);
+                updateThreeScene(opt);
+
+                requestAnimationFrame(animate);
+            }
+
+            window.onload = () => {
+                try {
+                    initThreeScene();
+                    resizeFisheyeCanvas();
+                    resizeThree();
+                    requestAnimationFrame(animate);
+                } catch (err) {
+                    console.error('Optical simulation initialization error:', err);
+                }
+            };
+        })();
+    </script>
+<script src="../../../assets/sim.js" data-root="../../../#wave-motion-and-ray-optics"></script>
+</body>
+</html>
