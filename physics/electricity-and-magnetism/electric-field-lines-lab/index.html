@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../../../assets/sim-early.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Electric Field Lab: Field Lines and Test Charge · PhySim</title>
+  <link rel="stylesheet" href="../../../assets/vendor/tailwind.css">
+  <link rel="stylesheet" href="../../../assets/vendor/inter/inter.css">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #020617;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #e2e8f0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom slim scrollbar for the left control panel */
+    .panel-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .panel-scroll::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    .panel-scroll::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    /* Custom range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 9999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 14px;
+      width: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      margin-top: -5px;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+      transition: transform 0.1s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* =====================================================================
+       PHONE / NARROW-SCREEN LAYOUT (≤ 900 px): header, then the field canvas
+       full-width, then the controls — as one scrolling page.
+       ===================================================================== */
+    @media (max-width: 900px) {
+      html, body { height: auto; overflow: auto; }
+      #appRoot { flex-direction: column; width: 100%; height: auto; overflow: visible; }
+      #appRoot > aside { display: contents; }
+      #appRoot > aside > div:first-child { order: 0; }
+      #canvasContainer { order: 1; flex: none; width: 100%; height: 460px; }
+      /* vertical swipes on empty field scroll the page; touches on charges are grabbed in JS */
+      #simCanvas { touch-action: pan-y; }
+      #appRoot > aside > div:last-child { order: 2; overflow: visible; background: rgba(15, 23, 42, 0.95); padding: 14px 14px 72px; }
+      #canvasContainer > div:first-of-type { right: 12px; }
+      #hudHint { font-size: 11px; }
+      #canvasContainer > div:last-of-type { left: 8px; right: 8px; bottom: 8px; justify-content: center; flex-wrap: wrap; gap: 4px 10px; }
+      #appRoot button { padding-top: 8px; padding-bottom: 8px; }
+      #appRoot input[type="range"] { min-height: 0; height: 28px; }
+      #appRoot input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -10px; }
+      #appRoot input[type="checkbox"] { width: 18px; height: 18px; }
+      #appRoot details summary { padding: 4px 0; }
+    }
+  </style>
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/sim.css">
+</head>
+<body class="bg-slate-950 text-slate-100">
+  <!-- Main Landscape Application Container -->
+  <div id="appRoot" class="flex flex-row w-screen h-screen overflow-hidden">
+    <!-- Left-Hand Control Panel -->
+    <aside class="w-[310px] sm:w-[325px] shrink-0 h-full bg-slate-900/95 border-r border-slate-800 flex flex-col z-10 shadow-2xl">
+      <!-- Header -->
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between shrink-0 bg-slate-900">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500/20 to-indigo-500/20 border border-cyan-500/40 flex items-center justify-center shadow-inner">
+            <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-sm font-bold tracking-tight text-white leading-tight">Electric Field Lab</h1>
+            <p class="text-[11px] text-slate-400 leading-tight">Interactive 2D Field &amp; Motion</p>
+          </div>
+        </div>
+        <span id="modeBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+          Select / Drag
+        </span>
+      </div>
+
+      <!-- Scrollable Controls Area -->
+      <div class="flex-1 overflow-y-auto panel-scroll px-3.5 py-3 space-y-3.5">
+        <!-- Section 1: Quick Presets -->
+        <section class="space-y-1.5">
+          <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">1. Presets</h2>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-preset="dipole" class="preset-btn px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border border-slate-700/80 transition-colors">
+              Dipole (+ / &minus;)
+            </button>
+            <button data-preset="like" class="preset-btn px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border border-slate-700/80 transition-colors">
+              Like (+ / +)
+            </button>
+            <button data-preset="plates" class="preset-btn px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border border-slate-700/80 transition-colors">
+              Parallel Rods
+            </button>
+            <button data-preset="pointRod" class="preset-btn px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border border-slate-700/80 transition-colors">
+              Point + Rod
+            </button>
+          </div>
+        </section>
+
+        <div class="border-t border-slate-800/80"></div>
+
+        <!-- Section 2: Interaction Tools -->
+        <section class="space-y-1.5">
+          <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">2. Tools</h2>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-mode="select" class="mode-btn flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium border transition-all bg-cyan-500/20 text-cyan-200 border-cyan-500/50">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4l7 17 2.5-6.5L20 12 4 4z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Select / Drag
+            </button>
+            <button data-mode="point" class="mode-btn flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium border transition-all bg-slate-800/70 text-slate-300 border-slate-700/80 hover:bg-slate-800">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block shadow-[0_0_6px_#f43f5e]"></span>
+              Add Point
+            </button>
+            <button data-mode="rod" class="mode-btn flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium border transition-all bg-slate-800/70 text-slate-300 border-slate-700/80 hover:bg-slate-800">
+              <span class="w-3.5 h-1.5 rounded-full bg-sky-400 inline-block shadow-[0_0_6px_#38bdf8]"></span>
+              Add Rod
+            </button>
+            <button data-mode="test" class="mode-btn flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium border transition-all bg-slate-800/70 text-slate-300 border-slate-700/80 hover:bg-slate-800">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block shadow-[0_0_6px_#fbbf24]"></span>
+              Test Charge
+            </button>
+          </div>
+        </section>
+
+        <div class="border-t border-slate-800/80"></div>
+
+        <!-- Section 3: Charge Properties -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 id="chargeParamsTitle" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">3. Charge Properties</h2>
+            <div class="flex items-center gap-1">
+              <button id="btnDeleteSelected" disabled class="text-[10px] font-semibold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 disabled:opacity-35 disabled:cursor-not-allowed transition-colors">
+                Delete Selected
+              </button>
+              <button id="btnClearAll" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 hover:bg-rose-950/60 hover:text-rose-300 hover:border-rose-500/40 transition-colors">
+                Clear All
+              </button>
+            </div>
+          </div>
+
+          <!-- Polarity quick toggle -->
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btnPolPos" class="py-1 rounded-lg text-xs font-semibold border transition-colors bg-rose-500/20 text-rose-200 border-rose-500/50">
+              + Positive
+            </button>
+            <button id="btnPolNeg" class="py-1 rounded-lg text-xs font-semibold border transition-colors bg-slate-800/70 text-slate-400 border-slate-700/80 hover:bg-slate-800">
+              &minus; Negative
+            </button>
+          </div>
+
+          <!-- Charge slider -->
+          <div class="space-y-1">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-300">Charge (Q)</span>
+              <span id="valCharge" class="font-mono-num text-rose-400 font-semibold">+5.0 &mu;C</span>
+            </div>
+            <input id="sliderCharge" type="range" min="-10" max="10" step="0.5" value="5" class="w-full" />
+          </div>
+
+          <!-- Rod Length -->
+          <div class="space-y-1">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-300">Rod Length</span>
+              <span id="valRodLength" class="font-mono-num text-sky-400">160px</span>
+            </div>
+            <input id="sliderRodLength" type="range" min="60" max="400" step="10" value="160" class="w-full" />
+          </div>
+
+          <!-- Rod Angle -->
+          <div class="space-y-1">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-300">Rod Angle</span>
+              <span id="valRodAngle" class="font-mono-num text-sky-400">90&deg;</span>
+            </div>
+            <input id="sliderRodAngle" type="range" min="0" max="360" step="5" value="90" class="w-full" />
+          </div>
+        </section>
+
+        <div class="border-t border-slate-800/80"></div>
+
+        <!-- Section 4: Field Visualization -->
+        <section class="space-y-2.5">
+          <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">4. Field Visualization</h2>
+
+          <!-- Display mode selector -->
+          <div class="grid grid-cols-3 gap-1 bg-slate-950/70 p-1 rounded-lg border border-slate-800">
+            <button data-viz="arrows" class="viz-btn py-1.5 rounded-md text-xs font-medium transition-all bg-cyan-500/25 text-cyan-200 border border-cyan-500/40">
+              Arrows
+            </button>
+            <button data-viz="lines" class="viz-btn py-1.5 rounded-md text-xs font-medium transition-all text-slate-400 hover:text-slate-200 border border-transparent">
+              Field Lines
+            </button>
+            <button data-viz="both" class="viz-btn py-1.5 rounded-md text-xs font-medium transition-all text-slate-400 hover:text-slate-200 border border-transparent">
+              Both
+            </button>
+          </div>
+
+          <!-- Hide source charges toggle -->
+          <label class="flex items-center justify-between px-2.5 py-2 rounded-lg bg-slate-800/60 border border-slate-700/70 cursor-pointer hover:bg-slate-800 transition-colors">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+              </svg>
+              <span class="text-xs font-medium text-slate-200">Hide Source Charges</span>
+            </div>
+            <input id="toggleHideSources" type="checkbox" class="sr-only peer" />
+            <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:bg-indigo-500 relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+          </label>
+
+          <!-- Arrow grid spacing -->
+          <div class="space-y-1">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-300">Arrow Grid Density</span>
+              <span id="valArrowDensity" class="font-mono-num text-cyan-400">Medium</span>
+            </div>
+            <input id="sliderArrowDensity" type="range" min="1" max="5" step="1" value="3" class="w-full" />
+          </div>
+
+          <!-- Field line density -->
+          <div class="space-y-1">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-300">Field Line Density</span>
+              <span id="valLineDensity" class="font-mono-num text-cyan-400">3 lines/&mu;C</span>
+            </div>
+            <input id="sliderLineDensity" type="range" min="1" max="6" step="0.5" value="3" class="w-full" />
+          </div>
+        </section>
+
+        <div class="border-t border-slate-800/80"></div>
+
+        <!-- Section 5: Test Charge & Motion -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">5. Test Charge</h2>
+            <span id="testStatusBadge" class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
+              Not Placed
+            </span>
+          </div>
+
+          <!-- Test Charge Polarity -->
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btnTestPos" class="py-1 rounded-lg text-xs font-semibold border transition-colors bg-amber-500/20 text-amber-200 border-amber-500/50">
+              +q Positive
+            </button>
+            <button id="btnTestNeg" class="py-1 rounded-lg text-xs font-semibold border transition-colors bg-slate-800/70 text-slate-400 border-slate-700/80 hover:bg-slate-800">
+              &minus;q Negative
+            </button>
+          </div>
+
+          <!-- Release / Reset / Remove Buttons -->
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="btnRelease" disabled class="col-span-3 py-2 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-500/50 hover:bg-emerald-500/30 disabled:opacity-35 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              Release from Rest
+            </button>
+            <button id="btnResetTest" disabled class="col-span-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed transition-colors">
+              Reset Position
+            </button>
+            <button id="btnRemoveTest" disabled class="py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-rose-300 border border-slate-700 hover:bg-rose-950/60 hover:border-rose-500/40 disabled:opacity-35 disabled:cursor-not-allowed transition-colors">
+              Remove
+            </button>
+          </div>
+
+          <!-- Sim Speed -->
+          <div class="space-y-1">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-300">Sim Speed</span>
+              <span id="valSimSpeed" class="font-mono-num text-amber-400">1.0&times;</span>
+            </div>
+            <input id="sliderSimSpeed" type="range" min="0.2" max="2.5" step="0.1" value="1.0" class="w-full" />
+          </div>
+
+          <!-- Vectors & Trail Toggles -->
+          <div class="grid grid-cols-2 gap-1.5">
+            <label class="flex items-center justify-between px-2 py-1.5 rounded-lg bg-slate-800/50 border border-slate-700/60 cursor-pointer">
+              <span class="text-[11px] text-slate-300">F &amp; v Vectors</span>
+              <input id="toggleVectors" type="checkbox" checked class="accent-emerald-400 w-3.5 h-3.5 cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between px-2 py-1.5 rounded-lg bg-slate-800/50 border border-slate-700/60 cursor-pointer">
+              <span class="text-[11px] text-slate-300">Show Trail</span>
+              <input id="toggleTrail" type="checkbox" checked class="accent-amber-400 w-3.5 h-3.5 cursor-pointer" />
+            </label>
+          </div>
+        </section>
+
+        <div class="border-t border-slate-800/80"></div>
+
+        <!-- Section 6: Collapsible Physics Note -->
+        <details class="rounded-lg bg-slate-800/40 border border-slate-800 px-2.5 py-2">
+          <summary class="text-[11px] font-semibold text-slate-300 cursor-pointer select-none">
+            Concept Note: Field Lines vs. Trajectory
+          </summary>
+          <p class="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+            Electric field lines show the direction of the force <span class="text-emerald-400 font-semibold">F = qE</span> on a positive test charge, and denser lines mean a stronger field. When released from rest on a <em>curved</em> field line, a test charge's inertia causes its trajectory to drift off the field line, even though its acceleration is always tangent to the field line!
+          </p>
+        </details>
+      </div>
+    </aside>
+
+    <!-- Right-Hand Interactive Canvas Region -->
+    <main id="canvasContainer" class="relative flex-1 h-full bg-slate-950 overflow-hidden">
+      <canvas id="simCanvas"></canvas>
+
+      <!-- Subtle Top-Left Contextual Hint Bar -->
+      <div class="pointer-events-none absolute top-3 left-3 flex flex-wrap items-center gap-2">
+        <div id="hudHint" class="px-3 py-1.5 rounded-lg bg-slate-900/80 backdrop-blur-md border border-slate-800/90 text-xs text-slate-300 shadow-lg">
+          Drag charges, rod ends, or test charge. Right-click or press Del to remove.
+        </div>
+        <div id="hiddenWarning" class="hidden px-3 py-1.5 rounded-lg bg-indigo-950/85 backdrop-blur-md border border-indigo-500/40 text-xs text-indigo-200 shadow-lg">
+          Source charges are hidden &mdash; only the electric field is shown
+        </div>
+      </div>
+
+      <!-- Subtle Bottom-Right Legend -->
+      <div class="pointer-events-none absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-slate-900/80 backdrop-blur-md border border-slate-800/90 flex items-center gap-3 text-[11px] text-slate-300 shadow-lg">
+        <span class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> +Q
+        </span>
+        <span class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span> &minus;Q
+        </span>
+        <span class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Test q
+        </span>
+        <span class="flex items-center gap-1.5">
+          <span class="w-3 h-0.5 bg-emerald-400 inline-block"></span> Force F
+        </span>
+        <span class="flex items-center gap-1.5">
+          <span class="w-3 h-0.5 bg-amber-300 inline-block"></span> Vel v
+        </span>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- DOM References ---
+      const canvas = document.getElementById('simCanvas');
+      const ctx = canvas.getContext('2d');
+      const canvasContainer = document.getElementById('canvasContainer');
+
+      const modeBadge = document.getElementById('modeBadge');
+      const hudHint = document.getElementById('hudHint');
+      const hiddenWarning = document.getElementById('hiddenWarning');
+      const chargeParamsTitle = document.getElementById('chargeParamsTitle');
+
+      const modeButtons = document.querySelectorAll('.mode-btn');
+      const presetButtons = document.querySelectorAll('.preset-btn');
+      const vizButtons = document.querySelectorAll('.viz-btn');
+
+      const btnDeleteSelected = document.getElementById('btnDeleteSelected');
+      const btnClearAll = document.getElementById('btnClearAll');
+      const btnPolPos = document.getElementById('btnPolPos');
+      const btnPolNeg = document.getElementById('btnPolNeg');
+
+      const sliderCharge = document.getElementById('sliderCharge');
+      const valCharge = document.getElementById('valCharge');
+      const sliderRodLength = document.getElementById('sliderRodLength');
+      const valRodLength = document.getElementById('valRodLength');
+      const sliderRodAngle = document.getElementById('sliderRodAngle');
+      const valRodAngle = document.getElementById('valRodAngle');
+
+      const toggleHideSources = document.getElementById('toggleHideSources');
+      const sliderArrowDensity = document.getElementById('sliderArrowDensity');
+      const valArrowDensity = document.getElementById('valArrowDensity');
+      const sliderLineDensity = document.getElementById('sliderLineDensity');
+      const valLineDensity = document.getElementById('valLineDensity');
+
+      const testStatusBadge = document.getElementById('testStatusBadge');
+      const btnTestPos = document.getElementById('btnTestPos');
+      const btnTestNeg = document.getElementById('btnTestNeg');
+      const btnRelease = document.getElementById('btnRelease');
+      const btnResetTest = document.getElementById('btnResetTest');
+      const btnRemoveTest = document.getElementById('btnRemoveTest');
+      const sliderSimSpeed = document.getElementById('sliderSimSpeed');
+      const valSimSpeed = document.getElementById('valSimSpeed');
+      const toggleVectors = document.getElementById('toggleVectors');
+      const toggleTrail = document.getElementById('toggleTrail');
+
+      // --- Physics & Visual Constants ---
+      const K_COULOMB = 8500; // Scaled Coulomb constant for responsive screen units
+      const POINT_RADIUS = 15;
+      const ROD_HALF_THICK = 7;
+      const TEST_RADIUS = 8;
+      const MAX_ROD_LENGTH = 400;
+      const ARROW_SPACINGS = [62, 50, 40, 32, 25];
+      const ARROW_LABELS = ['Very Low', 'Low', 'Medium', 'High', 'Very High'];
+
+      // --- Application State ---
+      const state = {
+        width: 800,
+        height: 600,
+        dpr: window.devicePixelRatio || 1,
+        nextId: 1,
+        sources: [], // { id, type: 'point'|'rod', x, y, q, length?, angle? }
+        selectedId: null,
+        mode: 'select', // 'select' | 'point' | 'rod' | 'test'
+        vizMode: 'arrows', // 'arrows' | 'lines' | 'both'
+        hideSources: false,
+        arrowDensityIdx: 2, // 0..4
+        lineDensity: 3, // lines per uC
+        defaultCharge: 5,
+        defaultRodLength: 160,
+        defaultRodAngle: 90,
+        simSpeed: 1.0,
+        showVectors: true,
+        showTrail: true,
+        // Test charge state
+        testSign: 1, // +1 or -1
+        testCharge: null, // { x, y, vx, vy, initX, initY, q, running, stoppedReason, trail: [] }
+        // Interaction state
+        dragging: null, // { kind: 'source'|'rodEnd1'|'rodEnd2'|'test', id?, offsetX, offsetY, anchorX?, anchorY? }
+        isCreatingRod: false,
+        rodDraft: null, // { x1, y1, x2, y2 }
+        // Cached field lines
+        cachedFieldLines: [],
+        fieldLinesDirty: true,
+      };
+
+      // --- Canvas Resizing ---
+      function resizeCanvas() {
+        const rect = canvasContainer.getBoundingClientRect();
+        state.width = Math.max(300, rect.width);
+        state.height = Math.max(300, rect.height);
+        state.dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(state.width * state.dpr);
+        canvas.height = Math.round(state.height * state.dpr);
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+        state.fieldLinesDirty = true;
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // --- Electric Field Physics Engine ---
+      // Computes exact electric field (Ex, Ey) at canvas coordinate (x, y)
+      function computeElectricField(x, y) {
+        let ex = 0;
+        let ey = 0;
+
+        for (let i = 0; i < state.sources.length; i++) {
+          const src = state.sources[i];
+          if (Math.abs(src.q) < 1e-6) continue;
+
+          if (src.type === 'point') {
+            const dx = x - src.x;
+            const dy = y - src.y;
+            const r2 = dx * dx + dy * dy + 4; // tiny softening avoids division by zero
+            const invR3 = 1 / (r2 * Math.sqrt(r2));
+            const factor = K_COULOMB * src.q * invR3;
+            ex += factor * dx;
+            ey += factor * dy;
+          } else if (src.type === 'rod') {
+            // Exact analytical electric field of a finite uniformly charged rod
+            const rad = (src.angle * Math.PI) / 180;
+            const cosA = Math.cos(rad);
+            const sinA = Math.sin(rad);
+            const dx = x - src.x;
+            const dy = y - src.y;
+
+            // Transform to rod local coordinates: u along rod, v perpendicular
+            const u = dx * cosA + dy * sinA;
+            const v = -dx * sinA + dy * cosA;
+            const halfL = src.length * 0.5;
+            const lambda = src.q / src.length;
+
+            const eps2 = 9; // softening radius squared
+            const uPlus = u + halfL;
+            const uMinus = u - halfL;
+            const v2Soft = v * v + eps2;
+            const r1 = Math.sqrt(uPlus * uPlus + v2Soft);
+            const r2 = Math.sqrt(uMinus * uMinus + v2Soft);
+
+            const eu = K_COULOMB * lambda * (1 / r2 - 1 / r1);
+            const ev = K_COULOMB * lambda * (v / v2Soft) * (uPlus / r1 - uMinus / r2);
+
+            // Rotate back to world coordinates
+            ex += eu * cosA - ev * sinA;
+            ey += eu * sinA + ev * cosA;
+          }
+        }
+
+        return { ex, ey };
+      }
+
+      // Distance from point (px, py) to rod segment
+      function distanceToRod(px, py, rod) {
+        const rad = (rod.angle * Math.PI) / 180;
+        const cosA = Math.cos(rad);
+        const sinA = Math.sin(rad);
+        const halfL = rod.length * 0.5;
+        const dx = px - rod.x;
+        const dy = py - rod.y;
+        const u = dx * cosA + dy * sinA;
+        const v = -dx * sinA + dy * cosA;
+        const clampedU = Math.max(-halfL, Math.min(halfL, u));
+        return Math.hypot(u - clampedU, v);
+      }
+
+      // Checks if point (x, y) collides with any source charge
+      function checkSourceCollision(x, y, extraRadius, ignoreId) {
+        for (let i = 0; i < state.sources.length; i++) {
+          const src = state.sources[i];
+          if (src.id === ignoreId) continue;
+          if (src.type === 'point') {
+            if (Math.hypot(x - src.x, y - src.y) <= POINT_RADIUS + extraRadius) {
+              return src;
+            }
+          } else if (src.type === 'rod') {
+            if (distanceToRod(x, y, src) <= ROD_HALF_THICK + extraRadius) {
+              return src;
+            }
+          }
+        }
+        return null;
+      }
+
+      // Minimum distance from (x, y) to the surface of any source charge
+      function minDistanceToSources(x, y) {
+        let minD = Infinity;
+        for (let i = 0; i < state.sources.length; i++) {
+          const src = state.sources[i];
+          const d = src.type === 'point'
+            ? Math.hypot(x - src.x, y - src.y) - POINT_RADIUS
+            : distanceToRod(x, y, src) - ROD_HALF_THICK;
+          if (d < minD) minD = d;
+        }
+        return Math.max(0, minD);
+      }
+
+      // --- Field Line Tracer (Flux-Weighted Seeding + Adaptive 4th-Order Runge-Kutta) ---
+      function rebuildFieldLines() {
+        state.cachedFieldLines = [];
+        state.fieldLinesDirty = false;
+        if (state.sources.length === 0) return;
+
+        const maxSteps = 750;
+        const pad = Math.max(state.width, state.height) * 1.6;
+        const minX = -pad;
+        const maxX = state.width + pad;
+        const minY = -pad;
+        const maxY = state.height + pad;
+
+        // Track exact arrival points where Pass 1 (positive-originating) lines terminate on each source
+        const pass1Arrivals = new Map();
+        function recordArrival(sourceId, x, y) {
+          if (!pass1Arrivals.has(sourceId)) {
+            pass1Arrivals.set(sourceId, []);
+          }
+          pass1Arrivals.get(sourceId).push({ x, y });
+        }
+
+        // Sample a closed contour around a point charge or rod and distribute seeds by local electric flux (Gauss's Law)
+        function generateSeeds(src) {
+          const count = Math.max(4, Math.min(44, Math.round(Math.abs(src.q) * state.lineDensity)));
+          const sign = src.q >= 0 ? 1 : -1;
+          const samples = [];
+
+          if (src.type === 'point') {
+            const numSamples = 180;
+            const rSeed = POINT_RADIUS + 3;
+            const ds = (2 * Math.PI * rSeed) / numSamples;
+            for (let k = 0; k < numSamples; k++) {
+              const theta = ((k + 0.5) / numSamples) * Math.PI * 2;
+              const nx = Math.cos(theta);
+              const ny = Math.sin(theta);
+              const x = src.x + nx * rSeed;
+              const y = src.y + ny * rSeed;
+              const { ex, ey } = computeElectricField(x, y);
+              const flux = Math.max(0, sign * (ex * nx + ey * ny)) * ds;
+              samples.push({ x, y, flux });
+            }
+          } else if (src.type === 'rod') {
+            // Closed stadium (capsule) contour parameterized starting from the midpoint of Side 1 (u = 0, v = +R)
+            // so mirror symmetry across the rod's perpendicular bisector is preserved exactly.
+            const numSamples = 240;
+            const rad = (src.angle * Math.PI) / 180;
+            const cosA = Math.cos(rad);
+            const sinA = Math.sin(rad);
+            const halfL = src.length * 0.5;
+            const R = ROD_HALF_THICK + 5;
+            const capLen = Math.PI * R;
+            const totalPerim = 2 * src.length + 2 * capLen;
+            const ds = totalPerim / numSamples;
+
+            for (let k = 0; k < numSamples; k++) {
+              const s = ((k + 0.5) / numSamples) * totalPerim;
+              let u, v, nu, nv;
+
+              if (s < halfL) {
+                // Lower half of Side 1: u from 0 -> +halfL, v = +R
+                u = s;
+                v = R;
+                nu = 0;
+                nv = 1;
+              } else if (s < halfL + capLen) {
+                // Cap at +halfL: phi from +pi/2 -> -pi/2
+                const phi = Math.PI * 0.5 - ((s - halfL) / capLen) * Math.PI;
+                nu = Math.cos(phi);
+                nv = Math.sin(phi);
+                u = halfL + R * nu;
+                v = R * nv;
+              } else if (s < halfL + capLen + src.length) {
+                // Full Side 2: u from +halfL -> -halfL, v = -R
+                u = halfL - (s - halfL - capLen);
+                v = -R;
+                nu = 0;
+                nv = -1;
+              } else if (s < halfL + 2 * capLen + src.length) {
+                // Cap at -halfL: phi from -pi/2 -> -3*pi/2
+                const phi = -Math.PI * 0.5 - ((s - halfL - capLen - src.length) / capLen) * Math.PI;
+                nu = Math.cos(phi);
+                nv = Math.sin(phi);
+                u = -halfL + R * nu;
+                v = R * nv;
+              } else {
+                // Upper half of Side 1: u from -halfL -> 0, v = +R
+                u = -halfL + (s - halfL - 2 * capLen - src.length);
+                v = R;
+                nu = 0;
+                nv = 1;
+              }
+
+              const x = src.x + u * cosA - v * sinA;
+              const y = src.y + u * sinA + v * cosA;
+              const nx = nu * cosA - nv * sinA;
+              const ny = nu * sinA + nv * cosA;
+              const { ex, ey } = computeElectricField(x, y);
+              const flux = Math.max(0, sign * (ex * nx + ey * ny)) * ds;
+              samples.push({ x, y, flux });
+            }
+          }
+
+          let totalFlux = 0;
+          for (let k = 0; k < samples.length; k++) {
+            totalFlux += samples[k].flux;
+          }
+
+          const seeds = [];
+          if (totalFlux <= 1e-6) {
+            for (let i = 0; i < count; i++) {
+              const idx = Math.floor(((i + 0.5) / count) * samples.length) % samples.length;
+              seeds.push({ x: samples[idx].x, y: samples[idx].y });
+            }
+            return seeds;
+          }
+
+          // Place seeds at equal cumulative-flux intervals
+          let cumFlux = 0;
+          let sampleIdx = 0;
+          for (let i = 0; i < count; i++) {
+            const target = ((i + 0.5) / count) * totalFlux;
+            while (sampleIdx < samples.length - 1 && cumFlux + samples[sampleIdx].flux < target) {
+              cumFlux += samples[sampleIdx].flux;
+              sampleIdx++;
+            }
+            seeds.push({ x: samples[sampleIdx].x, y: samples[sampleIdx].y });
+          }
+
+          return seeds;
+        }
+
+        function traceLine(startX, startY, dir, sourceId) {
+          const pts = [{ x: startX, y: startY }];
+          const arrows = [];
+          let x = startX;
+          let y = startY;
+          let distSinceArrow = 42;
+
+          for (let step = 0; step < maxSteps; step++) {
+            const minD = minDistanceToSources(x, y);
+            const stepSize = Math.max(3.5, Math.min(14, minD * 0.28));
+
+            const f1 = computeElectricField(x, y);
+            const m1 = Math.hypot(f1.ex, f1.ey);
+            if (m1 < 1e-4) break;
+            const k1x = (dir * f1.ex) / m1;
+            const k1y = (dir * f1.ey) / m1;
+
+            const f2 = computeElectricField(x + 0.5 * stepSize * k1x, y + 0.5 * stepSize * k1y);
+            const m2 = Math.hypot(f2.ex, f2.ey);
+            if (m2 < 1e-4) break;
+            const k2x = (dir * f2.ex) / m2;
+            const k2y = (dir * f2.ey) / m2;
+
+            const f3 = computeElectricField(x + 0.5 * stepSize * k2x, y + 0.5 * stepSize * k2y);
+            const m3 = Math.hypot(f3.ex, f3.ey);
+            if (m3 < 1e-4) break;
+            const k3x = (dir * f3.ex) / m3;
+            const k3y = (dir * f3.ey) / m3;
+
+            const f4 = computeElectricField(x + stepSize * k3x, y + stepSize * k3y);
+            const m4 = Math.hypot(f4.ex, f4.ey);
+            if (m4 < 1e-4) break;
+            const k4x = (dir * f4.ex) / m4;
+            const k4y = (dir * f4.ey) / m4;
+
+            const dx = (stepSize / 6) * (k1x + 2 * k2x + 2 * k3x + k4x);
+            const dy = (stepSize / 6) * (k1y + 2 * k2y + 2 * k3y + k4y);
+
+            const nx = x + dx;
+            const ny = y + dy;
+            pts.push({ x: nx, y: ny });
+
+            // Place arrowheads pointing along +E (true field direction) inside the viewport
+            distSinceArrow += Math.hypot(dx, dy);
+            if (distSinceArrow >= 85) {
+              distSinceArrow = 0;
+              if (nx >= -20 && nx <= state.width + 20 && ny >= -20 && ny <= state.height + 20) {
+                const angle = Math.atan2(f1.ey, f1.ex);
+                arrows.push({ x: nx, y: ny, angle });
+              }
+            }
+
+            x = nx;
+            y = ny;
+
+            if (x < minX || x > maxX || y < minY || y > maxY) break;
+
+            const hit = checkSourceCollision(x, y, 0.5, step < 6 ? sourceId : null);
+            if (hit) {
+              if (dir === 1) {
+                recordArrival(hit.id, x, y);
+              }
+              break;
+            }
+          }
+
+          // Ensure short field lines (such as narrow gaps between parallel rods) still display a midpoint arrowhead
+          if (arrows.length === 0 && pts.length >= 4) {
+            const mid = pts[Math.floor(pts.length * 0.5)];
+            const fMid = computeElectricField(mid.x, mid.y);
+            if (Math.hypot(fMid.ex, fMid.ey) > 1e-4) {
+              arrows.push({ x: mid.x, y: mid.y, angle: Math.atan2(fMid.ey, fMid.ex) });
+            }
+          }
+
+          if (pts.length > 3) {
+            state.cachedFieldLines.push({ points: pts, arrows });
+          }
+        }
+
+        // Pass 1: Trace forward from all positive sources
+        for (let i = 0; i < state.sources.length; i++) {
+          const src = state.sources[i];
+          if (src.q > 0) {
+            const seeds = generateSeeds(src);
+            for (let s = 0; s < seeds.length; s++) {
+              traceLine(seeds[s].x, seeds[s].y, 1, src.id);
+            }
+          }
+        }
+
+        // Pass 2: Trace backward from negative sources only for the exact remaining flux not covered by Pass 1
+        for (let i = 0; i < state.sources.length; i++) {
+          const src = state.sources[i];
+          if (src.q < 0) {
+            const seeds = generateSeeds(src);
+            const arrivals = pass1Arrivals.get(src.id) || [];
+            if (arrivals.length >= seeds.length) continue;
+
+            if (arrivals.length === 0) {
+              for (let s = 0; s < seeds.length; s++) {
+                traceLine(seeds[s].x, seeds[s].y, -1, src.id);
+              }
+            } else {
+              const needed = seeds.length - arrivals.length;
+              const ranked = seeds.map((seed) => {
+                let nearest = Infinity;
+                for (let a = 0; a < arrivals.length; a++) {
+                  const d = Math.hypot(seed.x - arrivals[a].x, seed.y - arrivals[a].y);
+                  if (d < nearest) nearest = d;
+                }
+                return { seed, nearest };
+              });
+              ranked.sort((a, b) => b.nearest - a.nearest);
+              for (let k = 0; k < Math.min(needed, ranked.length); k++) {
+                if (ranked[k].nearest > 6) {
+                  traceLine(ranked[k].seed.x, ranked[k].seed.y, -1, src.id);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // --- Test Charge Physics Step (Velocity Verlet with Sub-stepping) ---
+      function updateTestCharge(dt) {
+        const tc = state.testCharge;
+        if (!tc || !tc.running) return;
+
+        const subSteps = 6;
+        const h = (dt * state.simSpeed) / subSteps;
+        const accelScale = 22; // Scales q*E to smooth screen acceleration
+
+        for (let s = 0; s < subSteps; s++) {
+          const f1 = computeElectricField(tc.x, tc.y);
+          const ax1 = tc.q * f1.ex * accelScale;
+          const ay1 = tc.q * f1.ey * accelScale;
+
+          tc.x += tc.vx * h + 0.5 * ax1 * h * h;
+          tc.y += tc.vy * h + 0.5 * ay1 * h * h;
+
+          const f2 = computeElectricField(tc.x, tc.y);
+          const ax2 = tc.q * f2.ex * accelScale;
+          const ay2 = tc.q * f2.ey * accelScale;
+
+          tc.vx += 0.5 * (ax1 + ax2) * h;
+          tc.vy += 0.5 * (ay1 + ay2) * h;
+
+          // Cap extreme speeds near point singularities
+          const speed = Math.hypot(tc.vx, tc.vy);
+          if (speed > 950) {
+            tc.vx = (tc.vx / speed) * 950;
+            tc.vy = (tc.vy / speed) * 950;
+          }
+
+          // Record trajectory trail
+          const last = tc.trail[tc.trail.length - 1];
+          if (!last || Math.hypot(tc.x - last.x, tc.y - last.y) > 3) {
+            tc.trail.push({ x: tc.x, y: tc.y });
+            if (tc.trail.length > 700) tc.trail.shift();
+          }
+
+          // Check collision with any source charge
+          const hit = checkSourceCollision(tc.x, tc.y, TEST_RADIUS * 0.7, null);
+          if (hit) {
+            tc.running = false;
+            tc.stoppedReason = 'Captured by charge';
+            syncTestChargeUI();
+            return;
+          }
+
+          // Check out-of-bounds
+          if (tc.x < -80 || tc.x > state.width + 80 || tc.y < -80 || tc.y > state.height + 80) {
+            tc.running = false;
+            tc.stoppedReason = 'Left region';
+            syncTestChargeUI();
+            return;
+          }
+        }
+      }
+
+      // --- Rendering Helpers ---
+      function drawBackgroundGrid() {
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, state.width, state.height);
+
+        const step = 40;
+        ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = step; x < state.width; x += step) {
+          ctx.moveTo(x + 0.5, 0);
+          ctx.lineTo(x + 0.5, state.height);
+        }
+        for (let y = step; y < state.height; y += step) {
+          ctx.moveTo(0, y + 0.5);
+          ctx.lineTo(state.width, y + 0.5);
+        }
+        ctx.stroke();
+      }
+
+      function drawArrowGrid() {
+        if (state.sources.length === 0) return;
+
+        const spacing = ARROW_SPACINGS[state.arrowDensityIdx];
+        const maxLen = spacing * 0.62;
+        const offsetX = (state.width % spacing) * 0.5;
+        const offsetY = (state.height % spacing) * 0.5;
+
+        for (let x = offsetX + spacing * 0.5; x < state.width; x += spacing) {
+          for (let y = offsetY + spacing * 0.5; y < state.height; y += spacing) {
+            // Skip arrows directly inside source charge bodies when sources are visible
+            if (!state.hideSources && checkSourceCollision(x, y, 4, null)) continue;
+
+            const { ex, ey } = computeElectricField(x, y);
+            const mag = Math.hypot(ex, ey);
+            if (mag < 1e-4) continue;
+
+            // Log-compressed intensity for readable field strength color/opacity
+            const norm = Math.min(1, Math.log10(1 + mag * 1.4) / 2.2);
+            const angle = Math.atan2(ey, ex);
+            const len = maxLen * (0.45 + 0.55 * norm);
+
+            // Color shifts from cool indigo (weak) -> cyan -> bright sky/white (strong)
+            const hue = 225 - norm * 45;
+            const light = 48 + norm * 32;
+            const alpha = 0.25 + norm * 0.72;
+
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+
+            ctx.strokeStyle = `hsla(${hue}, 92%, ${light}%, ${alpha})`;
+            ctx.fillStyle = `hsla(${hue}, 92%, ${light}%, ${alpha})`;
+            ctx.lineWidth = 1.4 + norm * 0.6;
+            ctx.lineCap = 'round';
+
+            const half = len * 0.5;
+            ctx.beginPath();
+            ctx.moveTo(-half, 0);
+            ctx.lineTo(half - 2, 0);
+            ctx.stroke();
+
+            // Arrowhead
+            const head = 4.2 + norm * 2.2;
+            ctx.beginPath();
+            ctx.moveTo(half + 1, 0);
+            ctx.lineTo(half - head, -head * 0.55);
+            ctx.lineTo(half - head, head * 0.55);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+          }
+        }
+      }
+
+      function drawFieldLines() {
+        if (state.fieldLinesDirty) {
+          rebuildFieldLines();
+        }
+        if (state.cachedFieldLines.length === 0) return;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        for (let i = 0; i < state.cachedFieldLines.length; i++) {
+          const line = state.cachedFieldLines[i];
+          const pts = line.points;
+
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let p = 1; p < pts.length; p++) {
+            ctx.lineTo(pts[p].x, pts[p].y);
+          }
+          ctx.stroke();
+
+          // Directional arrowheads along the line
+          ctx.fillStyle = 'rgba(125, 211, 252, 0.95)';
+          for (let a = 0; a < line.arrows.length; a++) {
+            const arr = line.arrows[a];
+            ctx.save();
+            ctx.translate(arr.x, arr.y);
+            ctx.rotate(arr.angle);
+            ctx.beginPath();
+            ctx.moveTo(5, 0);
+            ctx.lineTo(-4, -3.4);
+            ctx.lineTo(-2.4, 0);
+            ctx.lineTo(-4, 3.4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function drawSources() {
+        if (state.hideSources) return;
+
+        for (let i = 0; i < state.sources.length; i++) {
+          const src = state.sources[i];
+          const isPos = src.q >= 0;
+          const isSel = src.id === state.selectedId;
+          const mainColor = isPos ? '#f43f5e' : '#0ea5e9';
+          const glowColor = isPos ? 'rgba(244, 63, 94, 0.45)' : 'rgba(14, 165, 233, 0.45)';
+
+          ctx.save();
+
+          if (src.type === 'point') {
+            // Soft outer glow
+            const grad = ctx.createRadialGradient(src.x, src.y, 2, src.x, src.y, POINT_RADIUS * 2.1);
+            grad.addColorStop(0, glowColor);
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(src.x, src.y, POINT_RADIUS * 2.1, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Selection ring
+            if (isSel) {
+              ctx.strokeStyle = '#facc15';
+              ctx.lineWidth = 2.2;
+              ctx.setLineDash([4, 3]);
+              ctx.beginPath();
+              ctx.arc(src.x, src.y, POINT_RADIUS + 6, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
+
+            // Charge body
+            ctx.fillStyle = mainColor;
+            ctx.beginPath();
+            ctx.arc(src.x, src.y, POINT_RADIUS, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+
+            // Plus or Minus symbol
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 16px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(isPos ? '+' : '\u2212', src.x, src.y + 0.5);
+
+            // Magnitude label
+            ctx.font = '600 10px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillText(`${src.q > 0 ? '+' : ''}${src.q.toFixed(1)} \u03bcC`, src.x, src.y + POINT_RADIUS + 13);
+          } else if (src.type === 'rod') {
+            const rad = (src.angle * Math.PI) / 180;
+            const cosA = Math.cos(rad);
+            const sinA = Math.sin(rad);
+            const halfL = src.length * 0.5;
+            const x1 = src.x - cosA * halfL;
+            const y1 = src.y - sinA * halfL;
+            const x2 = src.x + cosA * halfL;
+            const y2 = src.y + sinA * halfL;
+
+            // Glow capsule
+            ctx.strokeStyle = glowColor;
+            ctx.lineWidth = ROD_HALF_THICK * 2 + 12;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            // Selection outline
+            if (isSel) {
+              ctx.strokeStyle = '#facc15';
+              ctx.lineWidth = ROD_HALF_THICK * 2 + 6;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              ctx.stroke();
+            }
+
+            // Main rod body
+            ctx.strokeStyle = mainColor;
+            ctx.lineWidth = ROD_HALF_THICK * 2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            // Inner highlight
+            ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            // Distributed + / - signs along the rod
+            const numSigns = Math.max(3, Math.floor(src.length / 26));
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            for (let k = 0; k < numSigns; k++) {
+              const t = numSigns === 1 ? 0 : (k / (numSigns - 1)) * 2 - 1;
+              const sx = src.x + cosA * t * (halfL - 10);
+              const sy = src.y + sinA * t * (halfL - 10);
+              ctx.fillText(isPos ? '+' : '\u2212', sx, sy + 0.5);
+            }
+
+            // Draggable endpoint handles when selected
+            if (isSel) {
+              [
+                { hx: x1, hy: y1 },
+                { hx: x2, hy: y2 },
+              ].forEach(({ hx, hy }) => {
+                ctx.fillStyle = '#0f172a';
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(hx, hy, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+              });
+            }
+
+            // Label offset perpendicular to rod
+            const lx = src.x - sinA * (ROD_HALF_THICK + 16);
+            const ly = src.y + cosA * (ROD_HALF_THICK + 16);
+            ctx.font = '600 10px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillText(`${src.q > 0 ? '+' : ''}${src.q.toFixed(1)} \u03bcC`, lx, ly);
+          }
+
+          ctx.restore();
+        }
+      }
+
+      function drawRodDraft() {
+        if (!state.isCreatingRod || !state.rodDraft) return;
+        const { x1, y1, x2, y2 } = state.rodDraft;
+        ctx.save();
+        ctx.strokeStyle = state.defaultCharge >= 0 ? 'rgba(244, 63, 94, 0.8)' : 'rgba(14, 165, 233, 0.8)';
+        ctx.lineWidth = ROD_HALF_THICK * 2;
+        ctx.lineCap = 'round';
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawVectorArrow(x, y, dx, dy, color, label) {
+        const len = Math.hypot(dx, dy);
+        if (len < 3) return;
+        const angle = Math.atan2(dy, dx);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + dx, y + dy);
+        ctx.stroke();
+
+        ctx.translate(x + dx, y + dy);
+        ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.moveTo(2, 0);
+        ctx.lineTo(-7, -4);
+        ctx.lineTo(-7, 4);
+        ctx.closePath();
+        ctx.fill();
+
+        if (label) {
+          ctx.rotate(-angle);
+          ctx.font = '700 11px Inter, sans-serif';
+          ctx.fillText(label, 6, -6);
+        }
+        ctx.restore();
+      }
+
+      function drawTestCharge() {
+        const tc = state.testCharge;
+        if (!tc) return;
+
+        ctx.save();
+
+        // Trajectory trail
+        if (state.showTrail && tc.trail.length > 1) {
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(tc.trail[0].x, tc.trail[0].y);
+          for (let i = 1; i < tc.trail.length; i++) {
+            ctx.lineTo(tc.trail[i].x, tc.trail[i].y);
+          }
+          ctx.stroke();
+        }
+
+        // Initial release marker
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.arc(tc.initX, tc.initY, TEST_RADIUS + 3, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Force and Velocity vectors
+        if (state.showVectors) {
+          const { ex, ey } = computeElectricField(tc.x, tc.y);
+          const fx = tc.q * ex;
+          const fy = tc.q * ey;
+          const fMag = Math.hypot(fx, fy);
+          if (fMag > 1e-4) {
+            const fDrawLen = Math.min(72, 18 + Math.log10(1 + fMag * 2) * 28);
+            drawVectorArrow(tc.x, tc.y, (fx / fMag) * fDrawLen, (fy / fMag) * fDrawLen, '#34d399', 'F');
+          }
+
+          const vMag = Math.hypot(tc.vx, tc.vy);
+          if (vMag > 2) {
+            const vDrawLen = Math.min(72, vMag * 0.22);
+            drawVectorArrow(tc.x, tc.y, (tc.vx / vMag) * vDrawLen, (tc.vy / vMag) * vDrawLen, '#fde047', 'v');
+          }
+        }
+
+        // Test charge glow
+        const grad = ctx.createRadialGradient(tc.x, tc.y, 1, tc.x, tc.y, TEST_RADIUS * 2.4);
+        grad.addColorStop(0, 'rgba(251, 191, 36, 0.65)');
+        grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(tc.x, tc.y, TEST_RADIUS * 2.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Test charge body
+        ctx.fillStyle = tc.q > 0 ? '#f59e0b' : '#38bdf8';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(tc.x, tc.y, TEST_RADIUS, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tc.q > 0 ? '+' : '\u2212', tc.x, tc.y + 0.5);
+
+        ctx.restore();
+      }
+
+      // --- Main Animation Loop ---
+      let lastTime = performance.now();
+      function animate(now) {
+        const dt = Math.min(0.035, (now - lastTime) / 1000);
+        lastTime = now;
+
+        updateTestCharge(dt);
+
+        drawBackgroundGrid();
+
+        if (state.vizMode === 'arrows' || state.vizMode === 'both') {
+          drawArrowGrid();
+        }
+        if (state.vizMode === 'lines' || state.vizMode === 'both') {
+          drawFieldLines();
+        }
+
+        drawSources();
+        drawRodDraft();
+        drawTestCharge();
+
+        requestAnimationFrame(animate);
+      }
+
+      // --- Hit Testing & Canvas Pointer Interactions ---
+      function getCanvasCoords(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top,
+        };
+      }
+
+      function hitTestSource(x, y) {
+        for (let i = state.sources.length - 1; i >= 0; i--) {
+          const src = state.sources[i];
+          if (src.type === 'point') {
+            if (Math.hypot(x - src.x, y - src.y) <= POINT_RADIUS + 8) return src;
+          } else if (src.type === 'rod') {
+            if (distanceToRod(x, y, src) <= ROD_HALF_THICK + 9) return src;
+          }
+        }
+        return null;
+      }
+
+      function hitTestRodEndpoint(x, y) {
+        const sel = state.sources.find((s) => s.id === state.selectedId && s.type === 'rod');
+        if (!sel || state.hideSources) return null;
+        const rad = (sel.angle * Math.PI) / 180;
+        const halfL = sel.length * 0.5;
+        const x1 = sel.x - Math.cos(rad) * halfL;
+        const y1 = sel.y - Math.sin(rad) * halfL;
+        const x2 = sel.x + Math.cos(rad) * halfL;
+        const y2 = sel.y + Math.sin(rad) * halfL;
+
+        if (Math.hypot(x - x1, y - y1) <= 12) return { kind: 'rodEnd1', id: sel.id, anchorX: x2, anchorY: y2 };
+        if (Math.hypot(x - x2, y - y2) <= 12) return { kind: 'rodEnd2', id: sel.id, anchorX: x1, anchorY: y1 };
+        return null;
+      }
+
+      function placeTestCharge(x, y) {
+        state.testCharge = {
+          x,
+          y,
+          vx: 0,
+          vy: 0,
+          initX: x,
+          initY: y,
+          q: state.testSign,
+          running: false,
+          stoppedReason: null,
+          trail: [{ x, y }],
+        };
+        syncTestChargeUI();
+      }
+
+      function deleteSourceById(id) {
+        state.sources = state.sources.filter((s) => s.id !== id);
+        if (state.selectedId === id) {
+          state.selectedId = null;
+        }
+        state.fieldLinesDirty = true;
+        syncSlidersToSelection();
+      }
+
+      function handlePointerDown(x, y) {
+        if (state.mode === 'select') {
+          // 1. Check test charge drag first
+          if (state.testCharge && Math.hypot(x - state.testCharge.x, y - state.testCharge.y) <= TEST_RADIUS + 10) {
+            state.testCharge.running = false;
+            state.testCharge.vx = 0;
+            state.testCharge.vy = 0;
+            state.testCharge.stoppedReason = null;
+            state.dragging = { kind: 'test', offsetX: state.testCharge.x - x, offsetY: state.testCharge.y - y };
+            syncTestChargeUI();
+            return;
+          }
+
+          // 2. Check selected rod endpoints
+          const endHit = hitTestRodEndpoint(x, y);
+          if (endHit) {
+            state.dragging = endHit;
+            return;
+          }
+
+          // 3. Check source charges (only if visible)
+          if (!state.hideSources) {
+            const hit = hitTestSource(x, y);
+            if (hit) {
+              state.selectedId = hit.id;
+              state.dragging = { kind: 'source', id: hit.id, offsetX: hit.x - x, offsetY: hit.y - y };
+              syncSlidersToSelection();
+              return;
+            }
+          }
+
+          state.selectedId = null;
+          syncSlidersToSelection();
+        } else if (state.mode === 'point') {
+          const id = state.nextId++;
+          state.sources.push({
+            id,
+            type: 'point',
+            x,
+            y,
+            q: state.defaultCharge,
+          });
+          state.selectedId = id;
+          state.fieldLinesDirty = true;
+          syncSlidersToSelection();
+        } else if (state.mode === 'rod') {
+          state.isCreatingRod = true;
+          state.rodDraft = { x1: x, y1: y, x2: x, y2: y };
+        } else if (state.mode === 'test') {
+          placeTestCharge(x, y);
+        }
+      }
+
+      function handlePointerMove(x, y) {
+        if (state.isCreatingRod && state.rodDraft) {
+          state.rodDraft.x2 = x;
+          state.rodDraft.y2 = y;
+          return;
+        }
+
+        if (!state.dragging) return;
+
+        if (state.dragging.kind === 'source') {
+          const src = state.sources.find((s) => s.id === state.dragging.id);
+          if (src) {
+            src.x = Math.max(20, Math.min(state.width - 20, x + state.dragging.offsetX));
+            src.y = Math.max(20, Math.min(state.height - 20, y + state.dragging.offsetY));
+            state.fieldLinesDirty = true;
+          }
+        } else if (state.dragging.kind === 'rodEnd1' || state.dragging.kind === 'rodEnd2') {
+          const src = state.sources.find((s) => s.id === state.dragging.id);
+          if (src) {
+            const ax = state.dragging.anchorX;
+            const ay = state.dragging.anchorY;
+            const dist = Math.max(50, Math.min(MAX_ROD_LENGTH, Math.hypot(x - ax, y - ay)));
+            const ang = (Math.atan2(y - ay, x - ax) * 180) / Math.PI;
+            const normAng = ((Math.round(ang) % 360) + 360) % 360;
+            const rad = (normAng * Math.PI) / 180;
+            const endX = ax + Math.cos(rad) * dist;
+            const endY = ay + Math.sin(rad) * dist;
+            src.x = (ax + endX) * 0.5;
+            src.y = (ay + endY) * 0.5;
+            src.length = Math.round(dist);
+            src.angle = normAng;
+            state.fieldLinesDirty = true;
+            syncSlidersToSelection();
+          }
+        } else if (state.dragging.kind === 'test' && state.testCharge) {
+          const nx = Math.max(12, Math.min(state.width - 12, x + state.dragging.offsetX));
+          const ny = Math.max(12, Math.min(state.height - 12, y + state.dragging.offsetY));
+          state.testCharge.x = nx;
+          state.testCharge.y = ny;
+          state.testCharge.initX = nx;
+          state.testCharge.initY = ny;
+          state.testCharge.trail = [{ x: nx, y: ny }];
+        }
+      }
+
+      function handlePointerUp() {
+        if (state.isCreatingRod && state.rodDraft) {
+          const { x1, y1, x2, y2 } = state.rodDraft;
+          const dist = Math.hypot(x2 - x1, y2 - y1);
+          const id = state.nextId++;
+
+          if (dist < 18) {
+            // Simple click places a rod with default length & angle
+            state.sources.push({
+              id,
+              type: 'rod',
+              x: x1,
+              y: y1,
+              q: state.defaultCharge,
+              length: state.defaultRodLength,
+              angle: state.defaultRodAngle,
+            });
+          } else {
+            // Click-and-drag defines exact length and orientation
+            const angle = (((Math.round((Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI)) % 360) + 360) % 360;
+            state.sources.push({
+              id,
+              type: 'rod',
+              x: (x1 + x2) * 0.5,
+              y: (y1 + y2) * 0.5,
+              q: state.defaultCharge,
+              length: Math.max(60, Math.min(MAX_ROD_LENGTH, Math.round(dist))),
+              angle,
+            });
+          }
+
+          state.selectedId = id;
+          state.fieldLinesDirty = true;
+          syncSlidersToSelection();
+        }
+
+        state.isCreatingRod = false;
+        state.rodDraft = null;
+        state.dragging = null;
+      }
+
+      // Mouse events
+      canvas.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        const { x, y } = getCanvasCoords(e);
+        handlePointerDown(x, y);
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!state.dragging && !state.isCreatingRod) return;
+        const { x, y } = getCanvasCoords(e);
+        handlePointerMove(x, y);
+      });
+      window.addEventListener('mouseup', handlePointerUp);
+
+      // Right-click on canvas directly deletes the clicked source charge or rod
+      canvas.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        if (state.hideSources) return;
+        const { x, y } = getCanvasCoords(e);
+        const hit = hitTestSource(x, y);
+        if (hit) {
+          deleteSourceById(hit.id);
+        }
+      });
+
+      // Keyboard shortcut: Delete or Backspace removes the selected charge/rod
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          const tag = document.activeElement && document.activeElement.tagName;
+          if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+          if (state.selectedId !== null) {
+            e.preventDefault();
+            deleteSourceById(state.selectedId);
+          }
+        }
+      });
+
+      // Touch events
+      canvas.addEventListener('touchstart', (e) => {
+        const { x, y } = getCanvasCoords(e);
+        handlePointerDown(x, y);
+        // Select mode + empty spot: leave the gesture to the browser so the page scrolls
+        if (state.mode === 'select' && !state.dragging) return;
+        e.preventDefault();
+      }, { passive: false });
+      canvas.addEventListener('touchmove', (e) => {
+        if (!state.dragging && !state.isCreatingRod) return; // scrolling
+        e.preventDefault();
+        const { x, y } = getCanvasCoords(e);
+        handlePointerMove(x, y);
+      }, { passive: false });
+      window.addEventListener('touchend', handlePointerUp);
+
+      // --- UI Synchronization ---
+      function setMode(mode) {
+        state.mode = mode;
+        const modeMeta = {
+          select: { label: 'Select / Drag', hint: 'Drag charges, rod ends, or test charge. Right-click or press Del to remove.' },
+          point: { label: 'Add Point', hint: 'Click anywhere in the region to place a point charge.' },
+          rod: { label: 'Add Rod', hint: 'Click to place a rod, or click-and-drag to set its length and angle.' },
+          test: { label: 'Test Charge', hint: 'Click anywhere in the electric field to place the test charge.' },
+        };
+        modeBadge.textContent = modeMeta[mode].label;
+        hudHint.textContent = modeMeta[mode].hint;
+        if (window.matchMedia && matchMedia('(pointer: coarse)').matches) {
+          hudHint.textContent = hudHint.textContent
+            .replace('Right-click or press Del to remove.', 'Use “Delete Selected” to remove.')
+            .replace(/^Click/, 'Tap').replace(', or click-and-drag', ', or drag');
+        }
+
+        modeButtons.forEach((btn) => {
+          const active = btn.dataset.mode === mode;
+          btn.className = active
+            ? 'mode-btn flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium border transition-all bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
+            : 'mode-btn flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium border transition-all bg-slate-800/70 text-slate-300 border-slate-700/80 hover:bg-slate-800';
+        });
+      }
+
+      function setVizMode(viz) {
+        state.vizMode = viz;
+        if (viz === 'lines' || viz === 'both') {
+          state.fieldLinesDirty = true;
+        }
+        vizButtons.forEach((btn) => {
+          const active = btn.dataset.viz === viz;
+          btn.className = active
+            ? 'viz-btn py-1.5 rounded-md text-xs font-medium transition-all bg-cyan-500/25 text-cyan-200 border border-cyan-500/40'
+            : 'viz-btn py-1.5 rounded-md text-xs font-medium transition-all text-slate-400 hover:text-slate-200 border border-transparent';
+        });
+      }
+
+      function updatePolarityButtons(q) {
+        const isPos = q >= 0;
+        btnPolPos.className = isPos
+          ? 'py-1 rounded-lg text-xs font-semibold border transition-colors bg-rose-500/20 text-rose-200 border-rose-500/50'
+          : 'py-1 rounded-lg text-xs font-semibold border transition-colors bg-slate-800/70 text-slate-400 border-slate-700/80 hover:bg-slate-800';
+        btnPolNeg.className = !isPos
+          ? 'py-1 rounded-lg text-xs font-semibold border transition-colors bg-sky-500/20 text-sky-200 border-sky-500/50'
+          : 'py-1 rounded-lg text-xs font-semibold border transition-colors bg-slate-800/70 text-slate-400 border-slate-700/80 hover:bg-slate-800';
+      }
+
+      function formatChargeReadout(q) {
+        valCharge.textContent = `${q > 0 ? '+' : ''}${q.toFixed(1)} \u03bcC`;
+        valCharge.className = q >= 0
+          ? 'font-mono-num text-rose-400 font-semibold'
+          : 'font-mono-num text-sky-400 font-semibold';
+      }
+
+      function syncSlidersToSelection() {
+        const sel = state.sources.find((s) => s.id === state.selectedId);
+        if (sel) {
+          chargeParamsTitle.textContent = sel.type === 'point' ? '3. Selected Point' : '3. Selected Rod';
+          btnDeleteSelected.disabled = false;
+          sliderCharge.value = sel.q;
+          formatChargeReadout(sel.q);
+          updatePolarityButtons(sel.q);
+          if (sel.type === 'rod') {
+            sliderRodLength.value = sel.length;
+            valRodLength.textContent = `${Math.round(sel.length)}px`;
+            sliderRodAngle.value = sel.angle;
+            valRodAngle.textContent = `${Math.round(sel.angle)}\u00b0`;
+          }
+        } else {
+          chargeParamsTitle.textContent = '3. Charge Properties';
+          btnDeleteSelected.disabled = true;
+          sliderCharge.value = state.defaultCharge;
+          formatChargeReadout(state.defaultCharge);
+          updatePolarityButtons(state.defaultCharge);
+          sliderRodLength.value = state.defaultRodLength;
+          valRodLength.textContent = `${state.defaultRodLength}px`;
+          sliderRodAngle.value = state.defaultRodAngle;
+          valRodAngle.textContent = `${state.defaultRodAngle}\u00b0`;
+        }
+      }
+
+      function syncTestChargeUI() {
+        const tc = state.testCharge;
+        btnTestPos.className = state.testSign > 0
+          ? 'py-1 rounded-lg text-xs font-semibold border transition-colors bg-amber-500/20 text-amber-200 border-amber-500/50'
+          : 'py-1 rounded-lg text-xs font-semibold border transition-colors bg-slate-800/70 text-slate-400 border-slate-700/80 hover:bg-slate-800';
+        btnTestNeg.className = state.testSign < 0
+          ? 'py-1 rounded-lg text-xs font-semibold border transition-colors bg-sky-500/20 text-sky-200 border-sky-500/50'
+          : 'py-1 rounded-lg text-xs font-semibold border transition-colors bg-slate-800/70 text-slate-400 border-slate-700/80 hover:bg-slate-800';
+
+        if (!tc) {
+          testStatusBadge.textContent = 'Not Placed';
+          testStatusBadge.className = 'text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-slate-800 text-slate-400';
+          btnRelease.disabled = true;
+          btnResetTest.disabled = true;
+          btnRemoveTest.disabled = true;
+          btnRelease.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> Release from Rest';
+          return;
+        }
+
+        btnRelease.disabled = false;
+        btnResetTest.disabled = false;
+        btnRemoveTest.disabled = false;
+
+        if (tc.running) {
+          testStatusBadge.textContent = 'Moving';
+          testStatusBadge.className = 'text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
+          btnRelease.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg> Pause Motion';
+        } else if (tc.stoppedReason) {
+          testStatusBadge.textContent = tc.stoppedReason;
+          testStatusBadge.className = 'text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300';
+          btnRelease.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> Release from Rest';
+        } else {
+          testStatusBadge.textContent = 'At Rest';
+          testStatusBadge.className = 'text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300';
+          btnRelease.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> Release from Rest';
+        }
+      }
+
+      // --- Presets ---
+      function loadPreset(name) {
+        state.sources = [];
+        state.selectedId = null;
+        state.testCharge = null;
+        const cx = state.width * 0.5;
+        const cy = state.height * 0.5;
+        const k = Math.min(1, (state.width - 40) / 380); // shrink layouts on phone-width canvases
+
+        if (name === 'dipole') {
+          state.sources.push(
+            { id: state.nextId++, type: 'point', x: cx - 135 * k, y: cy, q: 6 },
+            { id: state.nextId++, type: 'point', x: cx + 135 * k, y: cy, q: -6 }
+          );
+          placeTestCharge(cx, cy - 95 * k);
+        } else if (name === 'like') {
+          state.sources.push(
+            { id: state.nextId++, type: 'point', x: cx - 130 * k, y: cy, q: 6 },
+            { id: state.nextId++, type: 'point', x: cx + 130 * k, y: cy, q: 6 }
+          );
+          placeTestCharge(cx, cy - 60 * k);
+        } else if (name === 'plates') {
+          state.sources.push(
+            { id: state.nextId++, type: 'rod', x: cx - 125 * k, y: cy, q: 8, length: Math.round(240 * k), angle: 90 },
+            { id: state.nextId++, type: 'rod', x: cx + 125 * k, y: cy, q: -8, length: Math.round(240 * k), angle: 90 }
+          );
+          placeTestCharge(cx - 75 * k, cy - 20 * k);
+        } else if (name === 'pointRod') {
+          state.sources.push(
+            { id: state.nextId++, type: 'rod', x: cx - 140 * k, y: cy, q: 7, length: Math.round(220 * k), angle: 90 },
+            { id: state.nextId++, type: 'point', x: cx + 135 * k, y: cy, q: -6 }
+          );
+          placeTestCharge(cx - 35 * k, cy - 85 * k);
+        }
+
+        state.fieldLinesDirty = true;
+        syncSlidersToSelection();
+        syncTestChargeUI();
+      }
+
+      // --- Control Event Listeners ---
+      modeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => setMode(btn.dataset.mode));
+      });
+
+      vizButtons.forEach((btn) => {
+        btn.addEventListener('click', () => setVizMode(btn.dataset.viz));
+      });
+
+      presetButtons.forEach((btn) => {
+        btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+      });
+
+      btnDeleteSelected.addEventListener('click', () => {
+        if (state.selectedId === null) return;
+        deleteSourceById(state.selectedId);
+      });
+
+      btnClearAll.addEventListener('click', () => {
+        state.sources = [];
+        state.selectedId = null;
+        state.testCharge = null;
+        state.cachedFieldLines = [];
+        state.fieldLinesDirty = true;
+        syncSlidersToSelection();
+        syncTestChargeUI();
+      });
+
+      function applyChargeValue(val) {
+        const clamped = Math.max(-10, Math.min(10, val));
+        const sel = state.sources.find((s) => s.id === state.selectedId);
+        if (sel) {
+          sel.q = clamped;
+          state.fieldLinesDirty = true;
+        } else {
+          state.defaultCharge = clamped;
+        }
+        sliderCharge.value = clamped;
+        formatChargeReadout(clamped);
+        updatePolarityButtons(clamped);
+      }
+
+      btnPolPos.addEventListener('click', () => {
+        const current = parseFloat(sliderCharge.value);
+        const mag = Math.abs(current) < 0.5 ? 5 : Math.abs(current);
+        applyChargeValue(mag);
+      });
+
+      btnPolNeg.addEventListener('click', () => {
+        const current = parseFloat(sliderCharge.value);
+        const mag = Math.abs(current) < 0.5 ? 5 : Math.abs(current);
+        applyChargeValue(-mag);
+      });
+
+      sliderCharge.addEventListener('input', () => {
+        applyChargeValue(parseFloat(sliderCharge.value));
+      });
+
+      sliderRodLength.addEventListener('input', () => {
+        const len = parseFloat(sliderRodLength.value);
+        valRodLength.textContent = `${len}px`;
+        const sel = state.sources.find((s) => s.id === state.selectedId && s.type === 'rod');
+        if (sel) {
+          sel.length = len;
+          state.fieldLinesDirty = true;
+        } else {
+          state.defaultRodLength = len;
+        }
+      });
+
+      sliderRodAngle.addEventListener('input', () => {
+        const ang = parseFloat(sliderRodAngle.value);
+        valRodAngle.textContent = `${ang}\u00b0`;
+        const sel = state.sources.find((s) => s.id === state.selectedId && s.type === 'rod');
+        if (sel) {
+          sel.angle = ang;
+          state.fieldLinesDirty = true;
+        } else {
+          state.defaultRodAngle = ang;
+        }
+      });
+
+      toggleHideSources.addEventListener('change', () => {
+        state.hideSources = toggleHideSources.checked;
+        hiddenWarning.classList.toggle('hidden', !state.hideSources);
+      });
+
+      sliderArrowDensity.addEventListener('input', () => {
+        const idx = parseInt(sliderArrowDensity.value, 10) - 1;
+        state.arrowDensityIdx = idx;
+        valArrowDensity.textContent = ARROW_LABELS[idx];
+      });
+
+      sliderLineDensity.addEventListener('input', () => {
+        state.lineDensity = parseFloat(sliderLineDensity.value);
+        valLineDensity.textContent = `${state.lineDensity} lines/\u03bcC`;
+        state.fieldLinesDirty = true;
+      });
+
+      btnTestPos.addEventListener('click', () => {
+        state.testSign = 1;
+        if (state.testCharge) state.testCharge.q = 1;
+        syncTestChargeUI();
+      });
+
+      btnTestNeg.addEventListener('click', () => {
+        state.testSign = -1;
+        if (state.testCharge) state.testCharge.q = -1;
+        syncTestChargeUI();
+      });
+
+      btnRelease.addEventListener('click', () => {
+        const tc = state.testCharge;
+        if (!tc) return;
+        if (tc.running) {
+          tc.running = false;
+        } else {
+          if (tc.stoppedReason) {
+            tc.x = tc.initX;
+            tc.y = tc.initY;
+            tc.vx = 0;
+            tc.vy = 0;
+            tc.trail = [{ x: tc.initX, y: tc.initY }];
+            tc.stoppedReason = null;
+          }
+          tc.running = true;
+        }
+        syncTestChargeUI();
+      });
+
+      btnResetTest.addEventListener('click', () => {
+        const tc = state.testCharge;
+        if (!tc) return;
+        tc.x = tc.initX;
+        tc.y = tc.initY;
+        tc.vx = 0;
+        tc.vy = 0;
+        tc.running = false;
+        tc.stoppedReason = null;
+        tc.trail = [{ x: tc.initX, y: tc.initY }];
+        syncTestChargeUI();
+      });
+
+      btnRemoveTest.addEventListener('click', () => {
+        state.testCharge = null;
+        syncTestChargeUI();
+      });
+
+      sliderSimSpeed.addEventListener('input', () => {
+        state.simSpeed = parseFloat(sliderSimSpeed.value);
+        valSimSpeed.textContent = `${state.simSpeed.toFixed(1)}\u00d7`;
+      });
+
+      toggleVectors.addEventListener('change', () => {
+        state.showVectors = toggleVectors.checked;
+      });
+
+      toggleTrail.addEventListener('change', () => {
+        state.showTrail = toggleTrail.checked;
+      });
+
+      // --- Initialization ---
+      window.onload = function () {
+        resizeCanvas();
+        setMode('select');
+        setVizMode('arrows');
+        loadPreset('dipole');
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+<script src="../../../assets/sim.js" data-root="../../../#electricity-and-magnetism"></script>
+</body>
+</html>
