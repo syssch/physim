@@ -27,6 +27,8 @@ assets/
   thumbs/                  Card thumbnails for the home page
   vendor/                  Local copies of Tailwind (compiled), Three.js, Chart.js, MathJax, Font Awesome, fonts
 .nojekyll                  Tells GitHub Pages to serve files as-is
+_dev/                      Sim sources, build scripts and tests (see AGENTS.md)
+AGENTS.md, CLAUDE.md       Maintainer and agent guide
 ```
 
 No page loads anything from a CDN, so the site also works on networks that block CDNs.
@@ -45,22 +47,16 @@ No page loads anything from a CDN, so the site also works on networks that block
   * Normal Reaction: the W and N labels overlapped.
   * Orbits under Gravity: its Earth image now comes from this site instead of freesvg.org.
 
-## Editing a simulation
+## Editing or adding a simulation
 
-Open `…/<sim>/index.html`, edit it, and commit. A few things to know:
+The pages in this folder are **built output**. The sources and build tools are in `_dev/`:
 
-* **Tailwind classes:** `assets/vendor/tailwind.css` is pre-compiled. It only contains the classes the
-  sims used when the site was built. If an edit adds Tailwind classes that aren't there yet, the
-  simplest fix is to add this line to that page's `<head>`:
-  `<script src="https://cdn.tailwindcss.com"></script>`
-* Keep the `assets/sim-early.js`, `assets/sim.css` and `assets/sim.js` lines. They provide the
-  home button and the phone helpers.
-* Phone layout rules are in each page's `<style>`, under `/* ---- Phone / narrow-screen layout ---- */`.
+* `_dev/work/<section>/<topic>/<slug>.html` holds the source of each sim.
+* `_dev/build/sims.json` lists every sim with its topic and title.
+* `_dev/build/release.sh` rebuilds the site and copies it to the repo root.
 
-## Adding a new simulation
+The full workflow is in **[AGENTS.md](AGENTS.md)**, written for maintainers and AI agents. It covers adding a sim, the
+phone-layout conventions, testing and per-sim notes.
 
-1. Create a folder such as `physics/force-and-motion/my-new-sim/` and put the HTML in it as `index.html`.
-   Self-contained HTML works fine, including pages that use the Tailwind CDN.
-2. Optional: copy the three `assets/` lines from an existing sim, adjusting the number of `../`.
-3. Add a card to `index.html`. Copy an existing `<a class="card …">` block and change the link,
-   title and thumbnail.
+To make a quick fix without the build tools, you can edit `…/<sim>/index.html` directly. Make the same change in
+the matching `_dev/work/…` source as well, or the next rebuild will undo it.

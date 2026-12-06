@@ -1,0 +1,207 @@
+{
+  "sections": [
+    {
+      "id": "physics",
+      "title": "Physics",
+      "subtitle": "HKDSE Physics",
+      "topics": [
+        {
+          "id": "force-and-motion",
+          "title": "Force and Motion",
+          "icon": "🚀",
+          "sims": [
+            [
+              "free-fall-motion",
+              "Free Fall Motion"
+            ],
+            [
+              "skydiving",
+              "Skydiving"
+            ],
+            [
+              "roadster-thruster-hop",
+              "Tesla Roadster Thruster Hop"
+            ],
+            [
+              "normal-reaction-and-toppling",
+              "Normal Reaction and Toppling"
+            ],
+            [
+              "conservation-of-energy",
+              "Conservation of Energy"
+            ],
+            [
+              "conservation-of-momentum",
+              "Conservation of Momentum"
+            ],
+            [
+              "horizontally-projected-motion",
+              "Horizontally Projected Motion"
+            ],
+            [
+              "projectile-motion",
+              "Projectile Motion"
+            ],
+            [
+              "monkey-and-hunter",
+              "Monkey and Hunter"
+            ],
+            [
+              "bomb-problem",
+              "Bomb Problem"
+            ],
+            [
+              "cavendish-experiment",
+              "Cavendish Experiment"
+            ],
+            [
+              "orbits-at-different-heights",
+              "Orbits at Different Heights"
+            ]
+          ]
+        },
+        {
+          "id": "wave-motion-and-ray-optics",
+          "title": "Wave Motion and Ray Optics",
+          "icon": "🌊",
+          "sims": [
+            [
+              "reflections-by-a-periscope",
+              "Reflections by a Periscope"
+            ],
+            [
+              "interference-pattern",
+              "Interference Pattern"
+            ],
+            [
+              "youngs-double-slit-experiment",
+              "Young's Double Slit Experiment"
+            ],
+            [
+              "diffraction-grating",
+              "Diffraction Grating"
+            ],
+            [
+              "refraction-and-total-internal-reflection",
+              "Refraction and Total Internal Reflection"
+            ],
+            [
+              "fish-eye-view-snells-window",
+              "Fish-Eye View and Snell's Window"
+            ]
+          ]
+        },
+        {
+          "id": "electricity-and-magnetism",
+          "title": "Electricity and Magnetism",
+          "icon": "⚡",
+          "sims": [
+            [
+              "truck-model-for-electric-circuit",
+              "Truck Model for Electric Circuit"
+            ],
+            [
+              "battery-terminal-voltage",
+              "Battery Terminal Voltage & Internal Resistance"
+            ],
+            [
+              "voltlab-electric-potential",
+              "VoltLab: 2D/3D Electric Potential"
+            ],
+            [
+              "fieldlab-electric-field",
+              "FieldLab: 2D/3D Electric Field"
+            ],
+            [
+              "electric-field-lines-lab",
+              "Electric Field Lab: Field Lines and Test Charge"
+            ]
+          ]
+        },
+        {
+          "id": "radioactivity-and-nuclear-energy",
+          "title": "Radioactivity and Nuclear Energy",
+          "icon": "☢️",
+          "sims": [
+            [
+              "half-life-dice-simulator",
+              "Half-Life Dice Simulator"
+            ]
+          ]
+        },
+        {
+          "id": "astronomy-and-space-science",
+          "title": "Astronomy and Space Science",
+          "icon": "🪐",
+          "sims": [
+            [
+              "retrograde-motion",
+              "Retrograde Motion"
+            ],
+            [
+              "phases-of-venus",
+              "Phases of Venus"
+            ],
+            [
+              "orbits-under-gravity",
+              "Orbits under Gravity"
+            ],
+            [
+              "binary-stars-doppler-effect",
+              "Binary Stars Doppler Effect"
+            ]
+          ]
+        },
+        {
+          "id": "atomic-world",
+          "title": "Atomic World",
+          "icon": "⚛️",
+          "sims": [
+            [
+              "photoelectric-effect",
+              "Photoelectric Effect"
+            ],
+            [
+              "gravitational-analogue-of-rutherford-scattering",
+              "Gravitational Analogue of Rutherford Scattering"
+            ],
+            [
+              "energies-in-bohr-model",
+              "Energies in Bohr Model"
+            ],
+            [
+              "bohr-model-and-spectral-lines",
+              "Bohr Model and Spectral Lines"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "junior-science",
+      "title": "Junior Science",
+      "subtitle": "S1–S3 Integrated Science",
+      "topics": [
+        {
+          "id": "",
+          "title": "Junior Science",
+          "icon": "🔬",
+          "sims": [
+            [
+              "ramp-racer",
+              "Ramp Racer"
+            ],
+            [
+              "truck-model-for-electric-circuit",
+              "Truck Model for Electric Circuit"
+            ],
+            [
+              "elevator-net-force-and-motion",
+              "Elevator: Net Force and Motion"
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}
