@@ -12,21 +12,48 @@
     body {
       margin: 0;
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background: #eef2f6;
+      background: #dbe3ed;
       color: #0f172a;
       user-select: none;
       -webkit-user-select: none;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .mono {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-variant-numeric: tabular-nums;
+    }
+    /* Strict centered 16:9 frame on desktop/landscape */
+    #appFrame {
+      width: min(calc(100vw - 12px), calc((100vh - 12px) * 16 / 9), 1600px);
+      aspect-ratio: 16 / 9;
+      background: #eef2f6;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+    }
+    #mainGrid {
+      flex: 1 1 0;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      gap: 10px;
     }
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
       background: transparent;
       cursor: pointer;
-      height: 24px;
+      height: 22px;
     }
     input[type="range"]::-webkit-slider-runnable-track {
       height: 7px;
@@ -36,13 +63,13 @@
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 20px;
-      height: 20px;
+      width: 19px;
+      height: 19px;
       border-radius: 50%;
       background: #2563eb;
       border: 3px solid #ffffff;
       box-shadow: 0 1px 5px rgba(15, 23, 42, 0.35);
-      margin-top: -6.5px;
+      margin-top: -6px;
       transition: transform 0.1s ease;
     }
     input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.08); }
@@ -52,8 +79,8 @@
       background: #cbd5e1;
     }
     input[type="range"]::-moz-range-thumb {
-      width: 20px;
-      height: 20px;
+      width: 19px;
+      height: 19px;
       border-radius: 50%;
       background: #2563eb;
       border: 3px solid #ffffff;
@@ -66,11 +93,28 @@
       body:has(.physim-home) #playbackRow { padding-left: 104px; }
     }
 
+    /* Compact adjustments for smaller 16:9 viewports (e.g., 1024x576) */
+    @media (min-width: 901px) and (max-height: 670px), (min-width: 901px) and (max-width: 1140px) {
+      #appFrame { gap: 6px; padding: 8px; }
+      #mainGrid { gap: 8px; }
+      header { padding: 6px 12px !important; }
+      header h1 { font-size: 16px !important; }
+      header p { font-size: 11px !important; }
+      .preset-btn { padding: 4px 8px !important; font-size: 12px !important; }
+      #graphToolbar { font-size: 12px !important; gap: 6px !important; }
+      #graphToolbar button, #graphToolbar select { font-size: 12px !important; padding: 3px 7px !important; }
+      #graphToolbar label { font-size: 12px !important; }
+      #controlsCard { padding: 7px 10px !important; gap: 5px !important; }
+      #controlsCard button { padding-top: 2px !important; padding-bottom: 2px !important; font-size: 12px !important; }
+      #controlsCard .text-sm { font-size: 12px !important; }
+      #controlsCard input[type="range"] { height: 18px !important; }
+    }
+
     /* PHONE / NARROW-SCREEN LAYOUT (≤ 900 px) */
     @media (max-width: 900px) {
-      html, body { height: auto !important; overflow: auto !important; display: block !important; }
-      #appFrame { height: auto !important; min-height: 0 !important; overflow: visible !important; padding: 10px 10px 64px !important; }
-      #mainGrid { display: flex !important; flex-direction: column !important; gap: 12px !important; }
+      html, body { height: auto !important; width: 100% !important; overflow: auto !important; display: block !important; background: #eef2f6 !important; }
+      #appFrame { width: 100% !important; aspect-ratio: auto !important; height: auto !important; min-height: 0 !important; overflow: visible !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 10px 10px 64px !important; gap: 10px !important; }
+      #mainGrid { flex: none !important; display: flex !important; flex-direction: column !important; gap: 12px !important; }
       #plateWrap { height: 400px !important; flex: none !important; }
       #graphWrap { height: 290px !important; flex: none !important; }
       #plateCanvas, #graphCanvas { touch-action: pan-y; }
@@ -83,16 +127,16 @@
 <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../../assets/sim.css">
 </head>
-<body class="h-screen overflow-hidden flex flex-col">
-  <div id="appFrame" class="w-full max-w-[1440px] mx-auto h-full flex flex-col gap-2.5 p-3 overflow-hidden">
+<body>
+  <div id="appFrame">
 
     <!-- Header -->
-    <header class="bg-white rounded-xl border border-slate-200/90 shadow-sm px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+    <header class="bg-white rounded-xl border border-slate-200/90 shadow-sm px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
       <div class="min-w-0">
-        <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-snug">
+        <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">
           Charged Oil Drop Between Parallel Plates
         </h1>
-        <p class="text-xs sm:text-sm text-slate-500 leading-snug">
+        <p class="text-xs sm:text-sm text-slate-500 leading-tight mt-0.5">
           Vertical electric &amp; gravitational fields &bull; <span id="subG" class="font-semibold text-slate-700">g = 9.81 m s<sup>&minus;2</sup> downward</span> &bull; Air resistance neglected
         </p>
       </div>
@@ -107,10 +151,10 @@
     </header>
 
     <!-- Main 2-Column Workspace -->
-    <main id="mainGrid" class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3">
+    <main id="mainGrid">
 
-      <!-- LEFT (5 cols): Parallel Plates Chamber + Live Telemetry + Playback -->
-      <section class="lg:col-span-5 bg-white rounded-xl border border-slate-200/90 shadow-sm p-3 flex flex-col gap-2.5 min-h-0">
+      <!-- LEFT (5fr): Parallel Plates Chamber + Live Telemetry + Playback -->
+      <section class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-2.5 flex flex-col gap-2 min-h-0 min-w-0">
         <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
           <span id="statusBadge" class="px-2.5 py-1 rounded-lg font-semibold text-sm bg-blue-50 text-blue-800 border border-blue-200/80">
             Ready at Bottom Plate
@@ -162,19 +206,19 @@
         </div>
       </section>
 
-      <!-- RIGHT (7 cols): Energy Graph + Controls -->
-      <section class="lg:col-span-7 flex flex-col gap-3 min-h-0">
+      <!-- RIGHT (7fr): Energy Graph + Controls -->
+      <section class="flex flex-col gap-2.5 min-h-0 min-w-0">
 
         <!-- Energy Graph Card -->
-        <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-3 flex flex-col gap-2 flex-1 min-h-0">
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-2.5 flex flex-col gap-1.5 flex-1 min-h-0">
           <!-- Toolbar -->
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100 shrink-0">
+          <div id="graphToolbar" class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-slate-100 shrink-0">
             <div class="flex flex-wrap items-center gap-2">
               <div class="flex bg-slate-100 rounded-lg p-0.5 text-sm font-semibold">
                 <button id="btnAxisY" class="px-2.5 py-1 rounded-md bg-white text-blue-700 shadow-sm">vs Position y</button>
                 <button id="btnAxisT" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900">vs Time t</button>
               </div>
-              <select id="selRef" aria-label="Energy zero reference" class="text-sm font-semibold bg-slate-100 text-slate-800 rounded-lg px-2.5 py-1.5 border border-slate-200 cursor-pointer">
+              <select id="selRef" aria-label="Energy zero reference" class="text-sm font-semibold bg-slate-100 text-slate-800 rounded-lg px-2.5 py-1 border border-slate-200 cursor-pointer">
                 <option value="pos">Zero Ref: E &ge; 0</option>
                 <option value="earth">Zero Ref: EPE = qV</option>
                 <option value="delta">Show Change: &Delta;E</option>
@@ -196,19 +240,19 @@
 
           <!-- Live Energy Values -->
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center shrink-0">
-            <div class="bg-emerald-50/80 border border-emerald-200 rounded-lg px-2 py-1.5">
+            <div class="bg-emerald-50/80 border border-emerald-200 rounded-lg px-2 py-1">
               <div class="text-xs font-semibold text-emerald-700">KE = &frac12;mv&sup2;</div>
               <div id="rdKE" class="mono text-base font-bold text-emerald-950">0.0 &mu;J</div>
             </div>
-            <div class="bg-blue-50/80 border border-blue-200 rounded-lg px-2 py-1.5">
+            <div class="bg-blue-50/80 border border-blue-200 rounded-lg px-2 py-1">
               <div class="text-xs font-semibold text-blue-700">GPE = mgy</div>
               <div id="rdGPE" class="mono text-base font-bold text-blue-950">0.0 &mu;J</div>
             </div>
-            <div class="bg-amber-50/80 border border-amber-200 rounded-lg px-2 py-1.5">
+            <div class="bg-amber-50/80 border border-amber-200 rounded-lg px-2 py-1">
               <div id="lblEPE" class="text-xs font-semibold text-amber-700">EPE (&ge;0 ref)</div>
               <div id="rdEPE" class="mono text-base font-bold text-amber-950">375.0 &mu;J</div>
             </div>
-            <div class="bg-purple-50/80 border border-purple-200 rounded-lg px-2 py-1.5">
+            <div class="bg-purple-50/80 border border-purple-200 rounded-lg px-2 py-1">
               <div class="text-xs font-semibold text-purple-700">Total E</div>
               <div id="rdTot" class="mono text-base font-bold text-purple-950">375.0 &mu;J</div>
             </div>
@@ -216,7 +260,7 @@
         </div>
 
         <!-- Parameter Controls Card -->
-        <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-3 flex flex-col gap-2.5 shrink-0">
+        <div id="controlsCard" class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-2.5 flex flex-col gap-2 shrink-0">
           <!-- Row 1: Start Plate, E Direction, Gravity On/Off -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div class="flex flex-col gap-1">
