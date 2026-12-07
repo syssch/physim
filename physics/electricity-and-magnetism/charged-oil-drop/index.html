@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../../../assets/sim-early.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Charged Oil Drop Between Parallel Plates · PhySim</title>
+  <link rel="stylesheet" href="../../../assets/vendor/tailwind.css">
+  <link rel="stylesheet" href="../../../assets/vendor/inter/inter.css"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #eef2f6;
+      color: #0f172a;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+      height: 24px;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 7px;
+      border-radius: 999px;
+      background: #cbd5e1;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 1px 5px rgba(15, 23, 42, 0.35);
+      margin-top: -6.5px;
+      transition: transform 0.1s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.08); }
+    input[type="range"]::-moz-range-track {
+      height: 7px;
+      border-radius: 999px;
+      background: #cbd5e1;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 1px 5px rgba(15, 23, 42, 0.35);
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* Leave space on desktop bottom-left for PhySim's floating "All sims" button */
+    @media (min-width: 901px) {
+      body:has(.physim-home) #playbackRow { padding-left: 104px; }
+    }
+
+    /* PHONE / NARROW-SCREEN LAYOUT (≤ 900 px) */
+    @media (max-width: 900px) {
+      html, body { height: auto !important; overflow: auto !important; display: block !important; }
+      #appFrame { height: auto !important; min-height: 0 !important; overflow: visible !important; padding: 10px 10px 64px !important; }
+      #mainGrid { display: flex !important; flex-direction: column !important; gap: 12px !important; }
+      #plateWrap { height: 400px !important; flex: none !important; }
+      #graphWrap { height: 290px !important; flex: none !important; }
+      #plateCanvas, #graphCanvas { touch-action: pan-y; }
+      input[type="range"] { min-height: 0; height: 30px; }
+      input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -8.5px; }
+      input[type="checkbox"] { width: 18px; height: 18px; }
+      button { padding-top: 8px; padding-bottom: 8px; }
+    }
+  </style>
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/sim.css">
+</head>
+<body class="h-screen overflow-hidden flex flex-col">
+  <div id="appFrame" class="w-full max-w-[1440px] mx-auto h-full flex flex-col gap-2.5 p-3 overflow-hidden">
+
+    <!-- Header -->
+    <header class="bg-white rounded-xl border border-slate-200/90 shadow-sm px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+      <div class="min-w-0">
+        <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-snug">
+          Charged Oil Drop Between Parallel Plates
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500 leading-snug">
+          Vertical electric &amp; gravitational fields &bull; <span id="subG" class="font-semibold text-slate-700">g = 9.81 m s<sup>&minus;2</sup> downward</span> &bull; Air resistance neglected
+        </p>
+      </div>
+      <!-- Quick Presets -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button data-preset="negRise" class="preset-btn px-3 py-1.5 rounded-lg text-sm font-semibold bg-blue-600 text-white shadow-sm transition">&minus;q Rise</button>
+        <button data-preset="posFall" class="preset-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">+q Fall</button>
+        <button data-preset="negSlowFall" class="preset-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">&minus;q Slow Fall</button>
+        <button data-preset="balanced" class="preset-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Balanced</button>
+        <button data-preset="turnaround" class="preset-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Turnaround</button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Workspace -->
+    <main id="mainGrid" class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+      <!-- LEFT (5 cols): Parallel Plates Chamber + Live Telemetry + Playback -->
+      <section class="lg:col-span-5 bg-white rounded-xl border border-slate-200/90 shadow-sm p-3 flex flex-col gap-2.5 min-h-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <span id="statusBadge" class="px-2.5 py-1 rounded-lg font-semibold text-sm bg-blue-50 text-blue-800 border border-blue-200/80">
+            Ready at Bottom Plate
+          </span>
+          <div class="flex items-center gap-3 text-sm text-slate-700 font-medium">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chkForces" type="checkbox" checked class="w-4 h-4 accent-blue-600 rounded" /><span>Forces</span></label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chkField" type="checkbox" checked class="w-4 h-4 accent-sky-600 rounded" /><span>E-field</span></label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chkStrobe" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded" /><span>Strobe</span></label>
+          </div>
+        </div>
+
+        <!-- Chamber + Live Energy Bars Canvas -->
+        <div id="plateWrap" class="relative flex-1 min-h-0 rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+          <canvas id="plateCanvas"></canvas>
+        </div>
+
+        <!-- Kinematics Readout Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center shrink-0">
+          <div class="bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1.5">
+            <div class="text-xs font-medium text-slate-500">Time <i>t</i></div>
+            <div id="rdT" class="mono text-sm xl:text-base font-bold text-slate-900 whitespace-nowrap">0.00 s</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1.5">
+            <div class="text-xs font-medium text-slate-500">Height <i>y</i></div>
+            <div id="rdY" class="mono text-sm xl:text-base font-bold text-slate-900 whitespace-nowrap">0.0 m</div>
+          </div>
+          <div class="bg-emerald-50/70 border border-emerald-200 rounded-lg px-1.5 py-1.5">
+            <div class="text-xs font-medium text-emerald-700">Velocity <i>v</i></div>
+            <div id="rdV" class="mono text-sm xl:text-base font-bold text-emerald-900 whitespace-nowrap">0.00 m/s</div>
+          </div>
+          <div class="bg-amber-50/70 border border-amber-200 rounded-lg px-1.5 py-1.5">
+            <div class="text-xs font-medium text-amber-700">Accel. <i>a</i></div>
+            <div id="rdA" class="mono text-sm xl:text-base font-bold text-amber-900 whitespace-nowrap">+5.19 m/s&sup2;</div>
+          </div>
+        </div>
+
+        <!-- Playback Row -->
+        <div id="playbackRow" class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="btnPlay" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm min-w-[82px] transition">Play</button>
+          <button id="btnReset" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">Reset</button>
+          <div class="flex items-center bg-slate-100 rounded-lg p-0.5 text-xs sm:text-sm font-semibold">
+            <button data-spd="0.5" class="spd-btn px-2 py-1 rounded-md text-slate-600">0.5&times;</button>
+            <button data-spd="1" class="spd-btn px-2 py-1 rounded-md bg-white text-blue-700 shadow-sm">1&times;</button>
+            <button data-spd="2" class="spd-btn px-2 py-1 rounded-md text-slate-600">2&times;</button>
+          </div>
+          <div class="flex-1 flex items-center min-w-[100px]">
+            <input id="scrubber" type="range" min="0" max="1" step="0.001" value="0" class="w-full" aria-label="Time scrubber" />
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT (7 cols): Energy Graph + Controls -->
+      <section class="lg:col-span-7 flex flex-col gap-3 min-h-0">
+
+        <!-- Energy Graph Card -->
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-3 flex flex-col gap-2 flex-1 min-h-0">
+          <!-- Toolbar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100 shrink-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex bg-slate-100 rounded-lg p-0.5 text-sm font-semibold">
+                <button id="btnAxisY" class="px-2.5 py-1 rounded-md bg-white text-blue-700 shadow-sm">vs Position y</button>
+                <button id="btnAxisT" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900">vs Time t</button>
+              </div>
+              <select id="selRef" aria-label="Energy zero reference" class="text-sm font-semibold bg-slate-100 text-slate-800 rounded-lg px-2.5 py-1.5 border border-slate-200 cursor-pointer">
+                <option value="pos">Zero Ref: E &ge; 0</option>
+                <option value="earth">Zero Ref: EPE = qV</option>
+                <option value="delta">Show Change: &Delta;E</option>
+              </select>
+            </div>
+            <!-- Curve toggles -->
+            <div class="flex flex-wrap items-center gap-3 text-sm font-semibold">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer text-emerald-700"><input id="chkKE" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" /><span>KE</span></label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer text-blue-700"><input id="chkGPE" type="checkbox" checked class="w-4 h-4 accent-blue-600 rounded" /><span>GPE</span></label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer text-amber-700"><input id="chkEPE" type="checkbox" checked class="w-4 h-4 accent-amber-500 rounded" /><span>EPE</span></label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer text-purple-700"><input id="chkTot" type="checkbox" checked class="w-4 h-4 accent-purple-600 rounded" /><span>Total</span></label>
+            </div>
+          </div>
+
+          <!-- Graph Canvas -->
+          <div id="graphWrap" class="relative flex-1 min-h-0 rounded-lg border border-slate-200 bg-slate-50/40 overflow-hidden">
+            <canvas id="graphCanvas" class="cursor-crosshair"></canvas>
+          </div>
+
+          <!-- Live Energy Values -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center shrink-0">
+            <div class="bg-emerald-50/80 border border-emerald-200 rounded-lg px-2 py-1.5">
+              <div class="text-xs font-semibold text-emerald-700">KE = &frac12;mv&sup2;</div>
+              <div id="rdKE" class="mono text-base font-bold text-emerald-950">0.0 &mu;J</div>
+            </div>
+            <div class="bg-blue-50/80 border border-blue-200 rounded-lg px-2 py-1.5">
+              <div class="text-xs font-semibold text-blue-700">GPE = mgy</div>
+              <div id="rdGPE" class="mono text-base font-bold text-blue-950">0.0 &mu;J</div>
+            </div>
+            <div class="bg-amber-50/80 border border-amber-200 rounded-lg px-2 py-1.5">
+              <div id="lblEPE" class="text-xs font-semibold text-amber-700">EPE (&ge;0 ref)</div>
+              <div id="rdEPE" class="mono text-base font-bold text-amber-950">375.0 &mu;J</div>
+            </div>
+            <div class="bg-purple-50/80 border border-purple-200 rounded-lg px-2 py-1.5">
+              <div class="text-xs font-semibold text-purple-700">Total E</div>
+              <div id="rdTot" class="mono text-base font-bold text-purple-950">375.0 &mu;J</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Parameter Controls Card -->
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-3 flex flex-col gap-2.5 shrink-0">
+          <!-- Row 1: Start Plate, E Direction, Gravity On/Off -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="flex flex-col gap-1">
+              <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Start Plate</span>
+              <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-lg">
+                <button id="btnStartTop" class="py-1 rounded-md text-sm font-semibold text-slate-600">Top</button>
+                <button id="btnStartBot" class="py-1 rounded-md text-sm font-semibold bg-white text-blue-700 shadow-sm">Bottom</button>
+              </div>
+            </div>
+            <div class="flex flex-col gap-1">
+              <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Electric Field <i>E</i></span>
+              <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-lg">
+                <button id="btnEDown" class="py-1 rounded-md text-sm font-semibold bg-white text-sky-700 shadow-sm">&darr; Down</button>
+                <button id="btnEUp" class="py-1 rounded-md text-sm font-semibold text-slate-600">&uarr; Up</button>
+              </div>
+            </div>
+            <div class="flex flex-col gap-1">
+              <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Gravity <i class="normal-case">g</i></span>
+              <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-lg">
+                <button id="btnGravOn" class="py-1 rounded-md text-sm font-semibold bg-white text-blue-700 shadow-sm">9.81</button>
+                <button id="btnGravOff" class="py-1 rounded-md text-sm font-semibold text-slate-600">Off (0)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 2: Spacious 2-row Slider Grid + Live Physics Summary -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-2 items-center">
+            <div>
+              <div class="flex justify-between text-sm font-semibold text-slate-700"><span>Voltage <i>V</i></span><span id="valV" class="mono text-rose-600">+500 V</span></div>
+              <input id="slV" type="range" min="-1000" max="1000" step="25" value="500" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-sm font-semibold text-slate-700"><span>Separation <i>d</i></span><span id="valD" class="mono text-blue-700">25 m</span></div>
+              <input id="slD" type="range" min="10" max="40" step="1" value="25" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-sm font-semibold text-slate-700"><span>Charge <i>q</i></span><span id="valQ" class="mono text-sky-600">&minus;0.75 &mu;C</span></div>
+              <input id="slQ" type="range" min="-1.00" max="1.00" step="0.05" value="-0.75" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-sm font-semibold text-slate-700"><span>Mass <i>m</i></span><span id="valM" class="mono text-slate-800">1.0 mg</span></div>
+              <input id="slM" type="range" min="0.5" max="3.0" step="0.1" value="1.0" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-sm font-semibold text-slate-700"><span>Initial Speed <i>u</i><sub>0</sub></span><span id="valU" class="mono text-emerald-700">0.0 m/s</span></div>
+              <input id="slU" type="range" min="0" max="18" step="0.5" value="0" class="w-full" />
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 flex flex-col justify-center text-xs leading-snug">
+              <div class="flex justify-between whitespace-nowrap"><span class="text-slate-500 font-medium">Field <i>E</i></span><span id="rdE" class="mono font-bold text-sky-700">20.0 V/m &darr;</span></div>
+              <div class="flex justify-between whitespace-nowrap"><span class="text-slate-500 font-medium"><i>F<sub>E</sub></i> | <i>mg</i></span><span id="rdForces" class="mono font-semibold text-slate-800">+15.0 | &minus;9.8 &mu;N</span></div>
+              <div class="flex justify-between whitespace-nowrap"><span class="text-slate-500 font-medium">Flight time</span><span id="rdFlight" class="mono font-bold text-slate-900">3.10 s</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const G = 9.81; // m s^-2 downward
+
+    const state = {
+      V: 500,          // Volts (V_top - V_bottom, bottom earthed at 0 V; V < 0 => lower plate at higher potential)
+      d: 25,           // meters (gives multi-second real-time motion at g = 9.81 m/s^2)
+      qUc: -0.75,      // microcoulombs (10^-6 C)
+      mMg: 1.0,        // milligrams (10^-6 kg)
+      u0: 0.0,         // initial speed toward opposite plate (m/s)
+      startTop: false, // false => starts at Bottom Plate (y = 0)
+      gravityOn: true, // true => g = 9.81 m/s^2, false => g = 0
+      axisMode: 'y',   // 'y' | 't'
+      refMode: 'pos',  // 'pos' | 'earth' | 'delta'
+      showForces: true,
+      showField: true,
+      showStrobe: true,
+      showSeries: { ke: true, gpe: true, epe: true, tot: true },
+      playing: false,
+      speed: 1.0,      // real-time 1x default
+      t: 0,
+      tEnd: 3.10
+    };
+
+    const el = id => document.getElementById(id);
+    const plateCanvas = el('plateCanvas');
+    const pCtx = plateCanvas.getContext('2d');
+    const graphCanvas = el('graphCanvas');
+    const gCtx = graphCanvas.getContext('2d');
+
+    function phys() {
+      const d = state.d;              // m
+      const q = state.qUc * 1e-6;     // C
+      const m = state.mMg * 1e-6;     // kg
+      const gEff = state.gravityOn ? G : 0;
+      const E = Math.abs(state.V) / d; // V/m magnitude
+      const Ey = -state.V / d;        // +y upward; V > 0 => E down, V < 0 => E up
+      const Fe = q * Ey;              // N (+up, -down)
+      const Fg = -m * gEff;           // N (downward, or 0 when gravity off)
+      const Fnet = Fe + Fg;
+      const ay = Fnet / m;            // m/s^2
+      const y0 = state.startTop ? d : 0;
+      const dir = state.startTop ? -1 : 1;
+      const v0 = dir * state.u0;
+
+      let tEnd = 3.0;
+      let blocked = false;
+      let equilibrium = false;
+      let hitPlate = null;
+
+      const inwardA = dir * ay;
+      if (state.u0 === 0 && Math.abs(ay) < 1e-4) {
+        equilibrium = true;
+        tEnd = 3.0;
+        hitPlate = 'hover';
+      } else if (state.u0 === 0 && inwardA < 0) {
+        blocked = true;
+        tEnd = 3.0;
+        hitPlate = state.startTop ? 'top' : 'bot';
+      } else if (Math.abs(ay) < 1e-5) {
+        tEnd = d / Math.abs(v0);
+        hitPlate = state.startTop ? 'bot' : 'top';
+      } else {
+        const candidates = [];
+        for (const targetY of [0, d]) {
+          const A = 0.5 * ay;
+          const B = v0;
+          const C = y0 - targetY;
+          const disc = B * B - 4 * A * C;
+          if (disc >= 0) {
+            const sq = Math.sqrt(disc);
+            for (const r of [(-B - sq) / (2 * A), (-B + sq) / (2 * A)]) {
+              if (r > 1e-6) candidates.push({ t: r, plate: targetY === 0 ? 'bot' : 'top' });
+            }
+          }
+        }
+        candidates.sort((a, b) => a.t - b.t);
+        if (candidates.length > 0) {
+          tEnd = candidates[0].t;
+          hitPlate = candidates[0].plate;
+        }
+      }
+
+      return { d, q, m, gEff, E, Ey, Fe, Fg, Fnet, ay, y0, v0, tEnd, blocked, equilibrium, hitPlate };
+    }
+
+    function potentialAt(y, P) {
+      // Bottom plate earthed (0 V), Top plate at V => V(y) = V * (y/d)
+      return state.V * (y / P.d);
+    }
+
+    function energiesAt(y, vy, P) {
+      const ke = 0.5 * P.m * vy * vy;
+      const gpeRaw = P.m * P.gEff * y;
+      const epeEarth = P.q * potentialAt(y, P);
+      const minEpe = Math.min(0, P.q * state.V);
+      const epePos = epeEarth - minEpe;
+
+      if (state.refMode === 'pos') {
+        return { ke, gpe: gpeRaw, epe: epePos, tot: ke + gpeRaw + epePos };
+      } else if (state.refMode === 'earth') {
+        return { ke, gpe: gpeRaw, epe: epeEarth, tot: ke + gpeRaw + epeEarth };
+      } else {
+        const ke0 = 0.5 * P.m * P.v0 * P.v0;
+        const gpe0 = P.m * P.gEff * P.y0;
+        const epe0 = P.q * potentialAt(P.y0, P);
+        const dke = ke - ke0;
+        const dgpe = gpeRaw - gpe0;
+        const depe = epeEarth - epe0;
+        return { ke: dke, gpe: dgpe, epe: depe, tot: dke + dgpe + depe };
+      }
+    }
+
+    function stateAt(t, P) {
+      const tc = Math.max(0, Math.min(t, P.tEnd));
+      if (P.blocked || P.equilibrium) {
+        return { t: tc, y: P.y0, vy: 0, ...energiesAt(P.y0, 0, P) };
+      }
+      let y = P.y0 + P.v0 * tc + 0.5 * P.ay * tc * tc;
+      y = Math.max(0, Math.min(P.d, y));
+      const vy = P.v0 + P.ay * tc;
+      return { t: tc, y, vy, ...energiesAt(y, vy, P) };
+    }
+
+    function fmtSigned(v, dec = 2) {
+      if (Math.abs(v) < 0.5 * Math.pow(10, -dec)) return (0).toFixed(dec);
+      return (v > 0 ? '+' : '−') + Math.abs(v).toFixed(dec);
+    }
+
+    function updateLabels(P) {
+      el('valV').textContent = state.V === 0 ? '0 V' : `${state.V > 0 ? '+' : '−'}${Math.abs(state.V)} V`;
+      el('valV').className = 'mono ' + (state.V > 0 ? 'text-rose-600' : state.V < 0 ? 'text-sky-600' : 'text-slate-600');
+      el('valD').textContent = `${state.d} m`;
+      const qDec = Math.abs(state.qUc * 100 - Math.round(state.qUc * 100)) > 1e-4 ? 4 : 2;
+      el('valQ').textContent = `${fmtSigned(state.qUc, qDec)} μC`;
+      el('valQ').className = 'mono ' + (state.qUc > 0 ? 'text-rose-600' : state.qUc < 0 ? 'text-sky-600' : 'text-slate-600');
+      el('valM').textContent = `${state.mMg.toFixed(1)} mg`;
+      el('valU').textContent = `${state.u0.toFixed(1)} m/s`;
+
+      const dirSym = state.V > 0 ? ' ↓' : state.V < 0 ? ' ↑' : '';
+      el('rdE').textContent = `${P.E.toFixed(1)} V/m${dirSym}`;
+      const mgStr = state.gravityOn ? `−${(Math.abs(P.Fg) * 1e6).toFixed(1)}` : '0.0';
+      el('rdForces').textContent = `${fmtSigned(P.Fe * 1e6, 1)} | ${mgStr} μN`;
+      el('rdFlight').textContent = (P.blocked || P.equilibrium) ? '—' : `${P.tEnd.toFixed(2)} s`;
+      el('subG').innerHTML = state.gravityOn ? 'g = 9.81 m s<sup>&minus;2</sup> downward' : 'g = 0 (gravity off)';
+
+      el('lblEPE').textContent = state.refMode === 'earth' ? 'EPE = qV(y)' : state.refMode === 'delta' ? 'ΔEPE' : 'EPE (≥0 ref)';
+
+      const segOn = 'py-1 rounded-md text-sm font-semibold bg-white text-blue-700 shadow-sm';
+      const segOff = 'py-1 rounded-md text-sm font-semibold text-slate-600 hover:text-slate-900';
+      el('btnStartTop').className = state.startTop ? segOn : segOff;
+      el('btnStartBot').className = !state.startTop ? segOn : segOff;
+
+      const eOn = 'py-1 rounded-md text-sm font-semibold bg-white text-sky-700 shadow-sm';
+      el('btnEDown').className = state.V > 0 ? eOn : segOff;
+      el('btnEUp').className = state.V < 0 ? eOn : segOff;
+
+      const gOff = 'py-1 rounded-md text-sm font-semibold bg-white text-slate-900 shadow-sm';
+      el('btnGravOn').className = state.gravityOn ? segOn : segOff;
+      el('btnGravOff').className = !state.gravityOn ? gOff : segOff;
+    }
+
+    function updateReadouts(S, P) {
+      el('rdT').textContent = `${S.t.toFixed(2)} s`;
+      el('rdY').textContent = `${S.y.toFixed(1)} m`;
+      el('rdV').textContent = `${fmtSigned(S.vy, 2)} m/s`;
+      el('rdA').textContent = `${fmtSigned((P.blocked || P.equilibrium) ? 0 : P.ay, 2)} m/s²`;
+
+      const fmtE = v => `${state.refMode !== 'pos' ? fmtSigned(v * 1e6, 1) : (v * 1e6).toFixed(1)} μJ`;
+      el('rdKE').textContent = fmtE(S.ke);
+      el('rdGPE').textContent = fmtE(S.gpe);
+      el('rdEPE').textContent = fmtE(S.epe);
+      el('rdTot').textContent = fmtE(S.tot);
+
+      el('scrubber').value = P.tEnd > 0 ? (S.t / P.tEnd) : 0;
+
+      const badge = el('statusBadge');
+      if (P.equilibrium) {
+        badge.textContent = state.gravityOn ? 'Suspended (qE = mg)' : 'At Rest (F_net = 0)';
+        badge.className = 'px-2.5 py-1 rounded-lg font-semibold text-sm bg-emerald-50 text-emerald-800 border border-emerald-200';
+      } else if (P.blocked) {
+        badge.textContent = `Held at ${state.startTop ? 'Top' : 'Bottom'} Plate`;
+        badge.className = 'px-2.5 py-1 rounded-lg font-semibold text-sm bg-amber-50 text-amber-800 border border-amber-200';
+      } else if (S.t >= P.tEnd - 1e-5) {
+        badge.textContent = `Reached ${P.hitPlate === 'top' ? 'Top' : 'Bottom'} Plate`;
+        badge.className = 'px-2.5 py-1 rounded-lg font-semibold text-sm bg-purple-50 text-purple-800 border border-purple-200';
+      } else if (S.t === 0) {
+        badge.textContent = `Ready at ${state.startTop ? 'Top' : 'Bottom'} Plate`;
+        badge.className = 'px-2.5 py-1 rounded-lg font-semibold text-sm bg-blue-50 text-blue-800 border border-blue-200/80';
+      } else {
+        badge.textContent = S.vy >= 0 ? 'Moving Upward (+y)' : 'Moving Downward (−y)';
+        badge.className = 'px-2.5 py-1 rounded-lg font-semibold text-sm bg-sky-50 text-sky-800 border border-sky-200';
+      }
+    }
+
+    function fitCanvas(canvas, ctx) {
+      const r = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(10, Math.floor(r.width));
+      const h = Math.max(10, Math.floor(r.height));
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { w, h };
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, width = 2.6, head = 8) {
+      const dx = x2 - x1, dy = y2 - y1;
+      if (Math.hypot(dx, dy) < 2) return;
+      const ang = Math.atan2(dy, dx);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(ang - 0.45), y2 - head * Math.sin(ang - 0.45));
+      ctx.lineTo(x2 - head * Math.cos(ang + 0.45), y2 - head * Math.sin(ang + 0.45));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawEarthSymbol(ctx, x, y, color = '#94a3b8') {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(x, y); ctx.lineTo(x, y + 6);
+      ctx.moveTo(x - 8, y + 6); ctx.lineTo(x + 8, y + 6);
+      ctx.moveTo(x - 5, y + 10); ctx.lineTo(x + 5, y + 10);
+      ctx.moveTo(x - 2.5, y + 14); ctx.lineTo(x + 2.5, y + 14);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawPlates(S, P) {
+      const { w, h } = fitCanvas(plateCanvas, pCtx);
+      pCtx.clearRect(0, 0, w, h);
+
+      const meterW = Math.min(168, Math.max(128, w * 0.34));
+      const chW = w - meterW - 6;
+      const topY = 54;
+      const botY = h - 54;
+      const gapPx = botY - topY;
+      const plateH = 14;
+      const pLeft = 36;
+      const pRight = chW - 12;
+      const cx = (pLeft + pRight) * 0.5;
+      const yToPx = y => botY - (y / P.d) * gapPx;
+
+      // Gravity indicator on far left
+      if (state.gravityOn) {
+        drawArrow(pCtx, 18, topY + 24, 18, topY + 72, '#94a3b8', 2.2, 7);
+        pCtx.fillStyle = '#cbd5e1';
+        pCtx.font = 'bold 13px Inter, sans-serif';
+        pCtx.textAlign = 'center';
+        pCtx.fillText('g', 18, topY + 16);
+      } else {
+        pCtx.fillStyle = '#64748b';
+        pCtx.font = 'bold 11px Inter, sans-serif';
+        pCtx.textAlign = 'center';
+        pCtx.fillText('g=0', 18, topY + 16);
+      }
+
+      // Separation d guide
+      pCtx.strokeStyle = '#475569';
+      pCtx.lineWidth = 1.2;
+      pCtx.setLineDash([4, 4]);
+      pCtx.beginPath();
+      pCtx.moveTo(pLeft + 10, topY); pCtx.lineTo(pLeft + 10, botY);
+      pCtx.stroke();
+      pCtx.setLineDash([]);
+      pCtx.fillStyle = '#cbd5e1';
+      pCtx.font = '600 12px ui-monospace, monospace';
+      pCtx.save();
+      pCtx.translate(pLeft + 5, (topY + botY) / 2);
+      pCtx.rotate(-Math.PI / 2);
+      pCtx.fillText(`d = ${state.d} m`, 0, 0);
+      pCtx.restore();
+
+      // Uniform E-field arrows
+      if (state.showField && state.V !== 0) {
+        const eDown = state.V > 0;
+        const cols = 4;
+        for (let i = 0; i < cols; i++) {
+          const fx = pLeft + 30 + ((pRight - pLeft - 48) * i) / (cols - 1);
+          const y1 = eDown ? topY + 5 : botY - 5;
+          const y2 = eDown ? botY - 5 : topY + 5;
+          drawArrow(pCtx, fx, y1, fx, y2, 'rgba(56, 189, 248, 0.30)', 1.7, 7);
+        }
+        pCtx.fillStyle = '#7dd3fc';
+        pCtx.font = 'bold 13px Inter, sans-serif';
+        pCtx.textAlign = 'right';
+        pCtx.fillText(`E ${eDown ? '↓' : '↑'}`, pRight - 4, topY + 20);
+      }
+
+      // Plates (higher potential plate = red '+', lower potential plate = blue '−')
+      const topPos = state.V > 0;
+      const botPos = state.V < 0;
+
+      pCtx.fillStyle = topPos ? '#be123c' : state.V !== 0 ? '#0369a1' : '#475569';
+      pCtx.beginPath();
+      pCtx.roundRect(pLeft, topY - plateH, pRight - pLeft, plateH, 4);
+      pCtx.fill();
+
+      pCtx.fillStyle = botPos ? '#be123c' : state.V !== 0 ? '#0369a1' : '#475569';
+      pCtx.beginPath();
+      pCtx.roundRect(pLeft, botY, pRight - pLeft, plateH, 4);
+      pCtx.fill();
+
+      // Plate charges
+      pCtx.font = 'bold 13px ui-monospace, monospace';
+      pCtx.textAlign = 'center';
+      if (state.V !== 0) {
+        const nSigns = 5;
+        for (let i = 0; i < nSigns; i++) {
+          const sx = pLeft + 22 + ((pRight - pLeft - 44) * i) / (nSigns - 1);
+          pCtx.fillStyle = '#ffffff';
+          pCtx.fillText(topPos ? '+' : '−', sx, topY - 2.5);
+          pCtx.fillText(botPos ? '+' : '−', sx, botY + 11.5);
+        }
+      }
+
+      // Plate Voltage Labels (Bottom plate always earthed at 0 V; Top plate at V)
+      pCtx.textAlign = 'left';
+      pCtx.fillStyle = '#f1f5f9';
+      pCtx.font = 'bold 13px Inter, sans-serif';
+      const topLbl = state.V > 0 ? `+${state.V} V` : state.V < 0 ? `−${Math.abs(state.V)} V` : '0 V';
+      const botLbl = state.V < 0 ? '0 V (Earth, higher V)' : '0 V (Earth)';
+      pCtx.fillText(`Top: ${topLbl}`, pLeft, topY - 22);
+      pCtx.fillText(`Bottom: ${botLbl}`, pLeft, botY + 32);
+      drawEarthSymbol(pCtx, pRight - 10, botY + 18);
+
+      // Strobe trail (every 0.5 s)
+      if (state.showStrobe && !P.blocked && !P.equilibrium && S.t > 0) {
+        const dtStrobe = Math.max(0.25, P.tEnd / 7);
+        for (let ts = 0; ts < S.t - 0.02; ts += dtStrobe) {
+          const st = stateAt(ts, P);
+          const py = Math.max(topY + 13, Math.min(botY - 13, yToPx(st.y)));
+          pCtx.beginPath();
+          pCtx.arc(cx, py, 7, 0, Math.PI * 2);
+          pCtx.fillStyle = state.qUc >= 0 ? 'rgba(251, 113, 133, 0.28)' : 'rgba(56, 189, 248, 0.28)';
+          pCtx.fill();
+        }
+      }
+
+      // Oil Drop
+      const dropR = 14;
+      const dropY = Math.max(topY + dropR, Math.min(botY - dropR, yToPx(S.y)));
+      const grad = pCtx.createRadialGradient(cx - 4, dropY - 4, 2, cx, dropY, dropR);
+      if (state.qUc > 0) {
+        grad.addColorStop(0, '#fda4af');
+        grad.addColorStop(1, '#e11d48');
+      } else if (state.qUc < 0) {
+        grad.addColorStop(0, '#7dd3fc');
+        grad.addColorStop(1, '#0284c7');
+      } else {
+        grad.addColorStop(0, '#fde68a');
+        grad.addColorStop(1, '#d97706');
+      }
+      pCtx.beginPath();
+      pCtx.arc(cx, dropY, dropR, 0, Math.PI * 2);
+      pCtx.fillStyle = grad;
+      pCtx.fill();
+      pCtx.lineWidth = 2.2;
+      pCtx.strokeStyle = '#ffffff';
+      pCtx.stroke();
+
+      pCtx.fillStyle = '#ffffff';
+      pCtx.font = 'bold 16px Inter, sans-serif';
+      pCtx.textAlign = 'center';
+      pCtx.fillText(state.qUc > 0 ? '+' : state.qUc < 0 ? '−' : '0', cx, dropY + 5.5);
+
+      // Forces & Velocity
+      if (state.showForces) {
+        const fScale = 2.6; // px per uN
+        const drawLabel = (text, x, y, fill, align) => {
+          pCtx.save();
+          pCtx.font = 'bold 13px Inter, sans-serif';
+          pCtx.textAlign = align;
+          pCtx.lineWidth = 3.5;
+          pCtx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
+          pCtx.strokeText(text, x, y);
+          pCtx.fillStyle = fill;
+          pCtx.fillText(text, x, y);
+          pCtx.restore();
+        };
+        // mg downward (blue, matching GPE)
+        if (Math.abs(P.Fg) > 1e-12) {
+          const wLen = Math.min(72, Math.max(18, Math.abs(P.Fg) * 1e6 * fScale));
+          drawArrow(pCtx, cx - 20, dropY, cx - 20, dropY + wLen, '#38bdf8', 2.8, 8);
+          drawLabel('mg', cx - 25, dropY + Math.min(wLen - 2, botY - dropY - 4), '#7dd3fc', 'right');
+        }
+
+        // qE (orange/amber, matching EPE)
+        if (Math.abs(P.Fe) > 1e-9) {
+          const eLen = Math.min(76, Math.max(18, Math.abs(P.Fe) * 1e6 * fScale));
+          const ey2 = P.Fe > 0 ? dropY - eLen : dropY + eLen;
+          drawArrow(pCtx, cx + 20, dropY, cx + 20, ey2, '#fb923c', 2.8, 8);
+          drawLabel('qE', cx + 25, ey2 + (P.Fe > 0 ? 10 : -2), '#fdba74', 'left');
+        }
+
+        // Velocity v
+        if (Math.abs(S.vy) > 0.1) {
+          const vLen = Math.min(62, Math.max(18, Math.abs(S.vy) * 3.5));
+          const yStart = dropY + (S.vy > 0 ? -dropR - 2 : dropR + 2);
+          const yEnd = yStart + (S.vy > 0 ? -vLen : vLen);
+          drawArrow(pCtx, cx, yStart, cx, yEnd, '#34d399', 2.8, 8);
+          drawLabel('v', cx + 8, yEnd + (S.vy > 0 ? 8 : -2), '#6ee7b7', 'left');
+        }
+      }
+
+      // Live Energy Bar Meter Panel
+      const mX = chW + 2;
+      const mInnerW = meterW - 10;
+      pCtx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      pCtx.strokeStyle = '#334155';
+      pCtx.lineWidth = 1;
+      pCtx.beginPath();
+      pCtx.roundRect(mX, 10, mInnerW, h - 20, 10);
+      pCtx.fill();
+      pCtx.stroke();
+
+      pCtx.fillStyle = '#e2e8f0';
+      pCtx.font = 'bold 12px Inter, sans-serif';
+      pCtx.textAlign = 'center';
+      pCtx.fillText('ENERGY (μJ)', mX + mInnerW / 2, 30);
+
+      const S0 = stateAt(0, P);
+      const S1 = stateAt(P.tEnd, P);
+      const Sm = stateAt(P.tEnd * 0.5, P);
+      const vals = [S0, Sm, S1, S].flatMap(s => [s.ke, s.gpe, s.epe, s.tot]);
+      const maxPos = Math.max(20e-6, ...vals, 0);
+      const minNeg = Math.min(0, ...vals);
+      const span = Math.max(20e-6, maxPos - minNeg);
+
+      const barTop = 48;
+      const barBot = h - 38;
+      const barH = barBot - barTop;
+      const zeroY = barTop + (maxPos / span) * barH;
+
+      pCtx.strokeStyle = '#64748b';
+      pCtx.lineWidth = 1.2;
+      pCtx.beginPath();
+      pCtx.moveTo(mX + 8, zeroY);
+      pCtx.lineTo(mX + mInnerW - 8, zeroY);
+      pCtx.stroke();
+
+      const bars = [
+        { lbl: 'KE', val: S.ke, col: '#10b981' },
+        { lbl: 'GPE', val: S.gpe, col: '#3b82f6' },
+        { lbl: 'EPE', val: S.epe, col: '#f59e0b' },
+        { lbl: 'Tot', val: S.tot, col: '#a855f7' }
+      ];
+      const padX = 8;
+      const gap = 5;
+      const bw = Math.floor((mInnerW - padX * 2 - gap * 3) / 4);
+
+      bars.forEach((b, idx) => {
+        const bx = mX + padX + idx * (bw + gap);
+        const bh = (b.val / span) * barH;
+        const by = bh >= 0 ? zeroY - bh : zeroY;
+        pCtx.fillStyle = b.col;
+        pCtx.beginPath();
+        pCtx.roundRect(bx, by, bw, Math.max(2, Math.abs(bh)), 3);
+        pCtx.fill();
+
+        pCtx.fillStyle = '#e2e8f0';
+        pCtx.font = 'bold 11.5px Inter, sans-serif';
+        pCtx.textAlign = 'center';
+        pCtx.fillText(b.lbl, bx + bw / 2, h - 18);
+      });
+    }
+
+    let graphGeom = null;
+
+    function drawGraph(S, P) {
+      const { w, h } = fitCanvas(graphCanvas, gCtx);
+      gCtx.clearRect(0, 0, w, h);
+
+      const pad = { l: 62, r: 22, t: 20, b: 42 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+      if (pw < 30 || ph < 30) return;
+
+      const N = 100;
+      const pts = [];
+      for (let i = 0; i <= N; i++) {
+        pts.push(stateAt((P.tEnd * i) / N, P));
+      }
+
+      const allVals = [];
+      pts.forEach(p => {
+        if (state.showSeries.ke) allVals.push(p.ke * 1e6);
+        if (state.showSeries.gpe) allVals.push(p.gpe * 1e6);
+        if (state.showSeries.epe) allVals.push(p.epe * 1e6);
+        if (state.showSeries.tot) allVals.push(p.tot * 1e6);
+      });
+      if (allVals.length === 0) allVals.push(0, 100);
+
+      let yMin = Math.min(0, ...allVals);
+      let yMax = Math.max(20, ...allVals);
+      const margin = (yMax - yMin) * 0.10 || 20;
+      if (yMin < 0) yMin -= margin;
+      yMax += margin;
+
+      const xMax = state.axisMode === 'y' ? state.d : Math.max(0.5, P.tEnd);
+      const toX = v => pad.l + (v / xMax) * pw;
+      const toY = uJ => pad.t + ((yMax - uJ) / (yMax - yMin)) * ph;
+
+      graphGeom = { pad, pw, ph, xMax, P };
+
+      // Y grid & ticks
+      gCtx.strokeStyle = '#e2e8f0';
+      gCtx.lineWidth = 1;
+      const nY = 4;
+      gCtx.font = '600 12.5px ui-monospace, monospace';
+      gCtx.fillStyle = '#475569';
+      gCtx.textAlign = 'right';
+      for (let i = 0; i <= nY; i++) {
+        const val = yMin + ((yMax - yMin) * i) / nY;
+        const py = toY(val);
+        gCtx.beginPath();
+        gCtx.moveTo(pad.l, py);
+        gCtx.lineTo(pad.l + pw, py);
+        gCtx.stroke();
+        gCtx.fillText(Math.round(val).toString(), pad.l - 8, py + 4);
+      }
+
+      // Zero line
+      const zPy = toY(0);
+      gCtx.strokeStyle = '#94a3b8';
+      gCtx.lineWidth = 1.4;
+      gCtx.beginPath();
+      gCtx.moveTo(pad.l, zPy);
+      gCtx.lineTo(pad.l + pw, zPy);
+      gCtx.stroke();
+
+      // X grid & ticks
+      const nX = 5;
+      gCtx.textAlign = 'center';
+      for (let i = 0; i <= nX; i++) {
+        const xv = (xMax * i) / nX;
+        const px = toX(xv);
+        gCtx.strokeStyle = '#e2e8f0';
+        gCtx.lineWidth = 1;
+        gCtx.beginPath();
+        gCtx.moveTo(px, pad.t);
+        gCtx.lineTo(px, pad.t + ph);
+        gCtx.stroke();
+        gCtx.fillStyle = '#475569';
+        gCtx.fillText(state.axisMode === 'y' ? xv.toFixed(0) : xv.toFixed(2), px, pad.t + ph + 17);
+      }
+
+      // Axis Titles
+      gCtx.fillStyle = '#1e293b';
+      gCtx.font = 'bold 13.5px Inter, sans-serif';
+      const xTitleY = w < 400 ? 'Height y (m) — Drag to scrub' : 'Height y above Bottom Plate (m) — Drag to scrub';
+      gCtx.fillText(
+        state.axisMode === 'y' ? xTitleY : 'Time t (s) — Drag to scrub',
+        pad.l + pw / 2,
+        h - 6
+      );
+      gCtx.save();
+      gCtx.translate(16, pad.t + ph / 2);
+      gCtx.rotate(-Math.PI / 2);
+      gCtx.fillText('Energy (μJ)', 0, 0);
+      gCtx.restore();
+
+      // Curves: only shown once motion has started (t > 0), plotted progressively from 0 to state.t
+      const series = [
+        { key: 'tot', col: '#9333ea', dash: [7, 4], w: 2.8 },
+        { key: 'gpe', col: '#2563eb', dash: [], w: 3.0 },
+        { key: 'epe', col: '#d97706', dash: [], w: 3.0 },
+        { key: 'ke', col: '#059669', dash: [], w: 3.2 }
+      ];
+      const getX = p => (state.axisMode === 'y' ? p.y : p.t);
+
+      if (S.t <= 1e-6) {
+        gCtx.save();
+        const msg = 'Press Play to plot energies';
+        gCtx.font = '600 14px Inter, sans-serif';
+        const tw = gCtx.measureText(msg).width;
+        const bx = pad.l + pw / 2 - tw / 2 - 14;
+        const by = pad.t + ph / 2 - 16;
+        gCtx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        gCtx.strokeStyle = '#cbd5e1';
+        gCtx.lineWidth = 1;
+        gCtx.beginPath();
+        gCtx.roundRect(bx, by, tw + 28, 32, 8);
+        gCtx.fill();
+        gCtx.stroke();
+        gCtx.fillStyle = '#475569';
+        gCtx.textAlign = 'center';
+        gCtx.fillText(msg, pad.l + pw / 2, by + 21);
+        gCtx.restore();
+        return;
+      }
+
+      const steps = Math.max(2, Math.ceil((S.t / Math.max(1e-6, P.tEnd)) * N));
+      const drawnPts = [];
+      for (let i = 0; i <= steps; i++) {
+        drawnPts.push(stateAt((S.t * i) / steps, P));
+      }
+
+      series.forEach(sr => {
+        if (!state.showSeries[sr.key]) return;
+        gCtx.save();
+        gCtx.strokeStyle = sr.col;
+        gCtx.lineWidth = sr.w;
+        gCtx.setLineDash(sr.dash);
+        gCtx.beginPath();
+        drawnPts.forEach((p, idx) => {
+          const px = toX(getX(p));
+          const py = toY(p[sr.key] * 1e6);
+          if (idx === 0) gCtx.moveTo(px, py);
+          else gCtx.lineTo(px, py);
+        });
+        gCtx.stroke();
+        gCtx.restore();
+      });
+
+      // Vertical cursor + markers at current state
+      const curX = toX(getX(S));
+      gCtx.save();
+      gCtx.strokeStyle = '#334155';
+      gCtx.lineWidth = 1.4;
+      gCtx.setLineDash([4, 4]);
+      gCtx.beginPath();
+      gCtx.moveTo(curX, pad.t);
+      gCtx.lineTo(curX, pad.t + ph);
+      gCtx.stroke();
+      gCtx.restore();
+
+      series.forEach(sr => {
+        if (!state.showSeries[sr.key]) return;
+        const py = toY(S[sr.key] * 1e6);
+        gCtx.beginPath();
+        gCtx.arc(curX, py, 5.5, 0, Math.PI * 2);
+        gCtx.fillStyle = sr.col;
+        gCtx.fill();
+        gCtx.lineWidth = 2;
+        gCtx.strokeStyle = '#ffffff';
+        gCtx.stroke();
+      });
+    }
+
+    function renderAll(P = phys()) {
+      const S = stateAt(state.t, P);
+      updateReadouts(S, P);
+      drawPlates(S, P);
+      drawGraph(S, P);
+    }
+
+    function recompute(resetTime = true) {
+      const P = phys();
+      state.tEnd = P.tEnd;
+      if (resetTime) {
+        state.playing = false;
+        state.t = 0;
+        el('btnPlay').textContent = 'Play';
+      } else {
+        state.t = Math.min(state.t, P.tEnd);
+      }
+      updateLabels(P);
+      renderAll(P);
+    }
+
+    // Animation loop
+    let lastTs = 0;
+    function tick(ts) {
+      if (!state.playing) return;
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      const P = phys();
+      state.t += dt * state.speed;
+      if (state.t >= P.tEnd) {
+        state.t = P.tEnd;
+        state.playing = false;
+        el('btnPlay').textContent = 'Replay';
+      }
+      renderAll(P);
+      if (state.playing) requestAnimationFrame(tick);
+    }
+
+    // Scrubbing on graph (mouse + touch horizontal scrub / vertical scroll)
+    function scrubGraphAt(clientX) {
+      if (!graphGeom) return;
+      const r = graphCanvas.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (clientX - r.left - graphGeom.pad.l) / graphGeom.pw));
+      const P = graphGeom.P;
+      state.playing = false;
+      el('btnPlay').textContent = 'Play';
+
+      if (state.axisMode === 't') {
+        state.t = frac * P.tEnd;
+      } else {
+        const targetY = frac * P.d;
+        let bestT = 0, bestDist = Infinity;
+        for (let i = 0; i <= 200; i++) {
+          const ti = (P.tEnd * i) / 200;
+          const dist = Math.abs(stateAt(ti, P).y - targetY);
+          if (dist < bestDist) { bestDist = dist; bestT = ti; }
+        }
+        state.t = bestT;
+      }
+      renderAll(P);
+    }
+
+    let draggingGraph = false;
+    let touchStartPt = null;
+    let touchMode = null;
+
+    graphCanvas.addEventListener('mousedown', e => { draggingGraph = true; scrubGraphAt(e.clientX); });
+    window.addEventListener('mousemove', e => { if (draggingGraph) scrubGraphAt(e.clientX); });
+    window.addEventListener('mouseup', () => { draggingGraph = false; });
+
+    graphCanvas.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1) return;
+      touchStartPt = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      touchMode = null;
+    }, { passive: true });
+
+    graphCanvas.addEventListener('touchmove', e => {
+      if (!touchStartPt || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - touchStartPt.x;
+      const dy = e.touches[0].clientY - touchStartPt.y;
+      if (!touchMode && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+        touchMode = Math.abs(dx) >= Math.abs(dy) ? 'scrub' : 'scroll';
+      }
+      if (touchMode === 'scrub') {
+        e.preventDefault();
+        scrubGraphAt(e.touches[0].clientX);
+      }
+    }, { passive: false });
+
+    graphCanvas.addEventListener('touchend', e => {
+      if (touchStartPt && !touchMode && e.changedTouches.length === 1) {
+        scrubGraphAt(e.changedTouches[0].clientX);
+      }
+      touchStartPt = null;
+      touchMode = null;
+    });
+
+    // Event bindings
+    el('btnPlay').addEventListener('click', () => {
+      const P = phys();
+      if (state.playing) {
+        state.playing = false;
+        el('btnPlay').textContent = 'Resume';
+      } else {
+        if (state.t >= P.tEnd - 1e-5) state.t = 0;
+        state.playing = true;
+        lastTs = 0;
+        el('btnPlay').textContent = 'Pause';
+        requestAnimationFrame(tick);
+      }
+    });
+
+    el('btnReset').addEventListener('click', () => recompute(true));
+
+    el('scrubber').addEventListener('input', e => {
+      const P = phys();
+      state.playing = false;
+      el('btnPlay').textContent = 'Play';
+      state.t = parseFloat(e.target.value) * P.tEnd;
+      renderAll(P);
+    });
+
+    document.querySelectorAll('.spd-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.speed = parseFloat(btn.dataset.spd);
+        document.querySelectorAll('.spd-btn').forEach(b => {
+          b.className = b === btn
+            ? 'spd-btn px-2 py-1 rounded-md bg-white text-blue-700 shadow-sm'
+            : 'spd-btn px-2 py-1 rounded-md text-slate-600';
+        });
+      });
+    });
+
+    const PRESET_OFF = 'preset-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+    const PRESET_ON  = 'preset-btn px-3 py-1.5 rounded-lg text-sm font-semibold bg-blue-600 text-white shadow-sm transition';
+    function clearPresetHighlight() {
+      document.querySelectorAll('.preset-btn').forEach(b => { b.className = PRESET_OFF; });
+    }
+
+    el('btnStartTop').addEventListener('click', () => { state.startTop = true; clearPresetHighlight(); recompute(true); });
+    el('btnStartBot').addEventListener('click', () => { state.startTop = false; clearPresetHighlight(); recompute(true); });
+    el('btnEDown').addEventListener('click', () => {
+      state.V = state.V === 0 ? 500 : Math.abs(state.V);
+      el('slV').value = state.V;
+      clearPresetHighlight();
+      recompute(true);
+    });
+    el('btnEUp').addEventListener('click', () => {
+      state.V = state.V === 0 ? -500 : -Math.abs(state.V);
+      el('slV').value = state.V;
+      clearPresetHighlight();
+      recompute(true);
+    });
+
+    el('btnGravOn').addEventListener('click', () => { state.gravityOn = true; clearPresetHighlight(); recompute(true); });
+    el('btnGravOff').addEventListener('click', () => { state.gravityOn = false; clearPresetHighlight(); recompute(true); });
+
+    el('btnAxisY').addEventListener('click', () => {
+      state.axisMode = 'y';
+      el('btnAxisY').className = 'px-2.5 py-1 rounded-md bg-white text-blue-700 shadow-sm';
+      el('btnAxisT').className = 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900';
+      renderAll();
+    });
+    el('btnAxisT').addEventListener('click', () => {
+      state.axisMode = 't';
+      el('btnAxisT').className = 'px-2.5 py-1 rounded-md bg-white text-blue-700 shadow-sm';
+      el('btnAxisY').className = 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900';
+      renderAll();
+    });
+
+    el('selRef').addEventListener('change', e => {
+      state.refMode = e.target.value;
+      updateLabels(phys());
+      renderAll();
+    });
+
+    [['slV', 'V'], ['slD', 'd'], ['slQ', 'qUc'], ['slM', 'mMg'], ['slU', 'u0']].forEach(([id, key]) => {
+      el(id).addEventListener('input', e => {
+        state[key] = parseFloat(e.target.value);
+        clearPresetHighlight();
+        recompute(true);
+      });
+    });
+
+    el('chkForces').addEventListener('change', e => { state.showForces = e.target.checked; renderAll(); });
+    el('chkField').addEventListener('change', e => { state.showField = e.target.checked; renderAll(); });
+    el('chkStrobe').addEventListener('change', e => { state.showStrobe = e.target.checked; renderAll(); });
+
+    [['chkKE', 'ke'], ['chkGPE', 'gpe'], ['chkEPE', 'epe'], ['chkTot', 'tot']].forEach(([id, key]) => {
+      el(id).addEventListener('change', e => { state.showSeries[key] = e.target.checked; renderAll(); });
+    });
+
+    // Presets (all transit times naturally 1.8 s – 4.5 s at 1x real time)
+    const PRESETS = {
+      negRise:     { V:  500, d: 25, qUc: -0.75,   mMg: 1.0, u0:  0.0, startTop: false, gravityOn: true },
+      posFall:     { V:  500, d: 25, qUc:  0.30,   mMg: 1.0, u0:  0.0, startTop: true,  gravityOn: true },
+      negSlowFall: { V:  500, d: 25, qUc: -0.30,   mMg: 1.0, u0:  0.0, startTop: true,  gravityOn: true },
+      balanced:    { V:  500, d: 25, qUc: -0.4905, mMg: 1.0, u0:  8.0, startTop: false, gravityOn: true },
+      turnaround:  { V:  500, d: 25, qUc: -0.80,   mMg: 1.0, u0: 14.0, startTop: true,  gravityOn: true }
+    };
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.preset];
+        Object.assign(state, p);
+        el('slV').value = p.V;
+        el('slD').value = p.d;
+        el('slQ').value = p.qUc;
+        el('slM').value = p.mMg;
+        el('slU').value = p.u0;
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          b.className = b === btn ? PRESET_ON : PRESET_OFF;
+        });
+        recompute(true);
+      });
+    });
+
+    window.addEventListener('resize', () => renderAll());
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') {
+        e.preventDefault();
+        el('btnPlay').click();
+      }
+    });
+
+    recompute(true);
+  </script>
+<script src="../../../assets/sim.js" data-root="../../../#electricity-and-magnetism"></script>
+</body>
+</html>
