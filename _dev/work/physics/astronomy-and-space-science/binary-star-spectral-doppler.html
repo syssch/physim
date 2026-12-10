@@ -10,20 +10,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-        },
-      },
-    };
-  </script>
   <style>
+    body, .font-sans {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
     /* Custom range slider styling for sleek dark-mode astronomy look */
     input[type="range"] {
       -webkit-appearance: none;
@@ -71,6 +64,17 @@
       display: block;
       width: 100%;
       height: 100%;
+    }
+
+    /* PHONE / NARROW-SCREEN LAYOUT (≤ 900 px) */
+    @media (max-width: 900px) {
+      body > div { padding-bottom: 68px !important; }
+      #rvCanvas { touch-action: pan-y; }
+      input[type="range"] { min-height: 0; height: 28px; }
+      input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -10px; }
+      input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; }
+      input[type="checkbox"] { width: 18px; height: 18px; }
+      button { padding-top: 8px; padding-bottom: 8px; }
     }
   </style>
 </head>
@@ -157,10 +161,10 @@
       <section class="lg:col-span-7 bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-xl flex flex-col">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <h2 class="text-sm font-semibold text-slate-200 flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
-            Radial Velocity Curve — v<sub>r</sub>(φ) = v<sub>orb</sub> sin(i) cos(2πφ)
+            <span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span>
+            <span>Radial Velocity Curve — v<sub>r</sub>(φ) = v<sub>orb</sub> sin(i) cos(2πφ)</span>
           </h2>
-          <span class="text-[11px] text-slate-400 bg-slate-950/70 px-2 py-0.5 rounded-md border border-slate-800">
+          <span id="rv-hint" class="text-[11px] text-slate-400 bg-slate-950/70 px-2 py-0.5 rounded-md border border-slate-800">
             Click or drag curve to scrub phase
           </span>
         </div>
@@ -954,23 +958,29 @@
       }
 
       // Section Labels
+      const narrowSpec = w < 560;
       ctx.save();
-      ctx.font = '600 11.5px Inter, sans-serif';
+      ctx.font = narrowSpec ? '600 10.5px Inter, sans-serif' : '600 11.5px Inter, sans-serif';
       ctx.fillStyle = '#e2e8f0';
       ctx.textAlign = 'left';
       ctx.fillText('Laboratory (Rest) Spectrum', padLeft, labY - 10);
 
-      ctx.fillText('Secondary Star Spectrum (Observed)', padLeft, obsY - 10);
+      ctx.fillText(narrowSpec ? 'Observed Spectrum' : 'Secondary Star Spectrum (Observed)', padLeft, obsY - 10);
 
       // Right-aligned live shift indicator above Observed bar
-      const shiftStatusText =
-        Math.abs(phys.vr) < 0.5
-          ? 'No Doppler Shift (Δλ = 0.00 nm)'
-          : phys.vr > 0
-          ? `Redshifted → Longer λ (H-α: +${phys.hAlphaShift.toFixed(2)} nm)`
-          : `Blueshifted ← Shorter λ (H-α: ${phys.hAlphaShift.toFixed(2)} nm)`;
+      const shiftStatusText = narrowSpec
+        ? (Math.abs(phys.vr) < 0.5
+            ? 'No Shift (0.00 nm)'
+            : phys.vr > 0
+            ? `Redshift (+${phys.hAlphaShift.toFixed(2)} nm)`
+            : `Blueshift (${phys.hAlphaShift.toFixed(2)} nm)`)
+        : (Math.abs(phys.vr) < 0.5
+            ? 'No Doppler Shift (Δλ = 0.00 nm)'
+            : phys.vr > 0
+            ? `Redshifted → Longer λ (H-α: +${phys.hAlphaShift.toFixed(2)} nm)`
+            : `Blueshifted ← Shorter λ (H-α: ${phys.hAlphaShift.toFixed(2)} nm)`);
       ctx.textAlign = 'right';
-      ctx.font = '500 11px JetBrains Mono, monospace';
+      ctx.font = narrowSpec ? '500 10px JetBrains Mono, monospace' : '500 11px JetBrains Mono, monospace';
       ctx.fillStyle = phys.vr > 0.5 ? '#fda4af' : phys.vr < -0.5 ? '#93c5fd' : '#94a3b8';
       ctx.fillText(shiftStatusText, padLeft + barW, obsY - 10);
       ctx.restore();
@@ -1021,12 +1031,13 @@
         ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
         ctx.fillRect(restX - line.width / 2, labY, line.width, barH);
 
-        // Lab line label above bar
+        // Lab line label below lab bar
         ctx.save();
-        ctx.font = '600 10px JetBrains Mono, monospace';
+        ctx.font = narrowSpec ? '600 9px JetBrains Mono, monospace' : '600 10px JetBrains Mono, monospace';
         ctx.fillStyle = '#cbd5e1';
         ctx.textAlign = 'center';
-        ctx.fillText(line.label, restX, labY + barH + 14);
+        const labelDx = narrowSpec ? (line.label === 'H-δ' ? -6 : line.label === 'H-γ' ? 6 : 0) : 0;
+        ctx.fillText(line.label, restX + labelDx, labY + barH + 14);
         ctx.restore();
 
         // Observed dark absorption line (clipped inside bar)
@@ -1071,7 +1082,9 @@
         ctx.moveTo(x, axisY - 3);
         ctx.lineTo(x, axisY + 4);
         ctx.stroke();
-        ctx.fillText(`${wl} nm`, x, axisY + 7);
+        if (!narrowSpec || wl % 100 === 0) {
+          ctx.fillText(`${wl} nm`, x, axisY + 7);
+        }
       }
       ctx.restore();
     }
@@ -1241,14 +1254,21 @@
       state.isScrubbingRV = false;
     });
 
+    const isTouchDevice = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (isTouchDevice) {
+      const rvHintEl = document.getElementById('rv-hint');
+      if (rvHintEl) rvHintEl.textContent = 'Tap or drag curve to scrub phase';
+    }
+
+    let rvTouchStart = null;
+    let rvTouchMode = null; // 'scrub' | 'scroll'
+
     rvCanvas.addEventListener(
       'touchstart',
       (e) => {
-        if (e.touches.length > 0) {
-          state.isScrubbingRV = true;
-          state.isPlaying = false;
-          syncPlayButton();
-          scrubRVFromClientX(e.touches[0].clientX);
+        if (e.touches.length === 1) {
+          rvTouchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          rvTouchMode = null;
         }
       },
       { passive: true }
@@ -1257,15 +1277,34 @@
     rvCanvas.addEventListener(
       'touchmove',
       (e) => {
-        if (state.isScrubbingRV && e.touches.length > 0) {
+        if (!rvTouchStart || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - rvTouchStart.x;
+        const dy = e.touches[0].clientY - rvTouchStart.y;
+        if (!rvTouchMode && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+          rvTouchMode = Math.abs(dx) >= Math.abs(dy) ? 'scrub' : 'scroll';
+          if (rvTouchMode === 'scrub') {
+            state.isScrubbingRV = true;
+            state.isPlaying = false;
+            syncPlayButton();
+          }
+        }
+        if (rvTouchMode === 'scrub') {
+          e.preventDefault();
           scrubRVFromClientX(e.touches[0].clientX);
         }
       },
-      { passive: true }
+      { passive: false }
     );
 
-    window.addEventListener('touchend', () => {
+    window.addEventListener('touchend', (e) => {
+      if (rvTouchStart && !rvTouchMode && e.changedTouches && e.changedTouches.length === 1) {
+        state.isPlaying = false;
+        syncPlayButton();
+        scrubRVFromClientX(e.changedTouches[0].clientX);
+      }
       state.isScrubbingRV = false;
+      rvTouchStart = null;
+      rvTouchMode = null;
     });
 
     // Handle window resize smoothly
