@@ -1,0 +1,2724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Magnetic Field Lines Lab</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --radius: 10px;
+      --radius-sm: 7px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* TOP TOOLBAR */
+    .header {
+      min-height: 52px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 30;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-shrink: 0;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #dc2626 0%, #4f46e5 52%, #2563eb 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+
+    .brand-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 10.5px;
+      color: var(--text-subtle);
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .preset-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      padding: 2px 0;
+      scrollbar-width: none;
+    }
+    .preset-bar::-webkit-scrollbar { display: none; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+    .btn:hover { background: var(--surface-alt); border-color: var(--border-strong); }
+    .btn:active { transform: translateY(0.5px); }
+    .btn.active, .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn.active:hover, .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .btn-soft-active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+    .btn-danger:hover { background: #fee2e2; }
+    .btn-amber {
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+      color: #92400e;
+    }
+    .btn-amber:hover { background: #fef3c7; }
+    .btn-amber.active {
+      background: #f59e0b;
+      border-color: #d97706;
+      color: #fff;
+    }
+
+    .preset-chip {
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border-color: transparent;
+    }
+    .preset-chip:hover {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+    .preset-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+      font-weight: 600;
+    }
+
+    /* WORKSPACE */
+    .workspace {
+      flex: 1;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* CANVAS CONTAINER */
+    .canvas-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: #f8fafc;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* RIGHT SIDEBAR */
+    .sidebar {
+      width: 300px;
+      max-width: 86vw;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.98);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 25;
+      transition: transform 0.2s ease, margin-right 0.2s ease;
+    }
+
+    .sidebar.collapsed {
+      margin-right: -300px;
+    }
+
+    .sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .sidebar-scroll::-webkit-scrollbar { width: 6px; }
+    .sidebar-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 999px;
+    }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-subtle);
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      border: none;
+      margin: 0;
+    }
+
+    .inspector-card {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--radius);
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .inspector-card.hidden { display: none; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .spawn-btn {
+      justify-content: flex-start;
+      padding: 7px 9px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--bg);
+    }
+    .spawn-btn.span-2 {
+      grid-column: span 2;
+      justify-content: center;
+    }
+
+    .mini-bar {
+      display: inline-flex;
+      width: 20px;
+      height: 11px;
+      border-radius: 2px;
+      overflow: hidden;
+      border: 1px solid rgba(15, 23, 42, 0.2);
+      flex-shrink: 0;
+    }
+    .mini-bar span:first-child { flex: 1; background: #2563eb; }
+    .mini-bar span:last-child { flex: 1; background: #dc2626; }
+
+    .mini-wire {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fef3c7;
+      border: 1.5px solid #d97706;
+      color: #92400e;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text);
+      cursor: pointer;
+      gap: 8px;
+    }
+    .toggle-row.sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .toggle-row input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .sub-group {
+      padding-left: 11px;
+      border-left: 2px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .slider-val {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--accent-hover);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
+      cursor: pointer;
+    }
+
+    .dir-pills {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    .dir-pill {
+      padding: 5px 0;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+      cursor: pointer;
+      text-align: center;
+    }
+    .dir-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .text-link {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--danger);
+      cursor: pointer;
+    }
+    .text-link:hover { text-decoration: underline; }
+
+    /* FLOATING BANNERS & STATUS BAR */
+    .trace-banner {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0d9488;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      box-shadow: var(--shadow-md);
+      pointer-events: none;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      z-index: 15;
+    }
+    .trace-banner.show { display: flex; }
+
+    .toast {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 8px;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 20;
+    }
+    .toast.show { opacity: 1; }
+
+    .status-bar {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      max-width: calc(100% - 24px);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text);
+      z-index: 12;
+    }
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .status-label { color: var(--text-subtle); }
+    .status-val { font-weight: 600; }
+    .status-val.blue { color: var(--accent); }
+    .status-val.green { color: #059669; }
+    .status-sep {
+      width: 1px;
+      height: 14px;
+      background: var(--border);
+    }
+
+    @media (max-width: 960px) {
+      .brand-sub { display: none; }
+      .sidebar {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: 0;
+        box-shadow: var(--shadow-md);
+      }
+      .sidebar.collapsed {
+        margin-right: 0;
+        transform: translateX(100%);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- TOP TOOLBAR -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 15v-2a6 6 0 1 1 12 0v2"/>
+            <path d="M6 15v4h4v-4"/>
+            <path d="M14 15v4h4v-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Magnetic Field Lines Lab</div>
+          <div class="brand-sub">Exact 2D A<sub>z</sub>(x,y) Superposition</div>
+        </div>
+      </div>
+
+      <!-- 9 PRESETS BAR -->
+      <div class="preset-bar" id="presetBar">
+        <button class="btn preset-chip" data-preset="bar">Bar Magnet</button>
+        <button class="btn preset-chip" data-preset="attracting">Attracting (N–S)</button>
+        <button class="btn preset-chip" data-preset="repelling">Repelling (N–N)</button>
+        <button class="btn preset-chip" data-preset="horseshoe">Horseshoe</button>
+        <button class="btn preset-chip" data-preset="singleWire">Wire (⊙)</button>
+        <button class="btn preset-chip" data-preset="parallelSame">Wires (⊙ ⊙)</button>
+        <button class="btn preset-chip" data-preset="parallelOpp">Wires (⊙ ⊗)</button>
+        <button class="btn preset-chip" data-preset="solenoid">Solenoid</button>
+        <button class="btn preset-chip" data-preset="catapult">Catapult Field</button>
+      </div>
+
+      <div class="header-actions">
+        <button id="btnReset" class="btn" title="Reset Current Preset">Reset</button>
+        <button id="btnToggleSidebar" class="btn" title="Toggle Controls Sidebar" style="padding: 6px 8px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- WORKSPACE -->
+    <div class="workspace">
+      <!-- CANVAS AREA -->
+      <main class="canvas-wrap" id="canvasWrap">
+        <canvas id="simCanvas"></canvas>
+
+        <div id="traceBanner" class="trace-banner">
+          <span>📍 Custom Line Tracer: Click anywhere on canvas to pin an exact RK4 field line (Esc to exit)</span>
+        </div>
+
+        <div id="toast" class="toast">Notification</div>
+
+        <!-- FLOATING BOTTOM-LEFT STATUS BAR -->
+        <div class="status-bar">
+          <div class="status-item">
+            <span class="status-label">|B|:</span>
+            <span id="statB" class="status-val green">0.00 mT</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">θ:</span>
+            <span id="statAngle" class="status-val">0.0°</span>
+          </div>
+          <div class="status-sep"></div>
+          <div class="status-item">
+            <span class="status-label">ΔΦ:</span>
+            <span id="statFlux" class="status-val blue">12.7</span>
+          </div>
+          <div class="status-sep"></div>
+          <div class="status-item">
+            <span class="status-label">Objects:</span>
+            <span id="statObjs" class="status-val">0</span>
+          </div>
+        </div>
+      </main>
+
+      <!-- COLLAPSIBLE RIGHT SIDEBAR -->
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-scroll">
+
+          <!-- SELECTED OBJECT INSPECTOR -->
+          <section id="inspectorCard" class="inspector-card hidden">
+            <div class="section-header">
+              <span id="selTitle" class="section-title" style="color:#1d4ed8;">Selected Object</span>
+              <button id="btnDeselect" class="text-link" style="color:#475569;">Done</button>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-label">
+                <span id="selStrengthLabel">Strength</span>
+                <span id="selStrengthVal" class="slider-val">1.0×</span>
+              </div>
+              <input id="selStrengthSlider" type="range" min="0.2" max="2.5" step="0.1" value="1.0" />
+            </div>
+
+            <div id="selAngleGroup" class="slider-group">
+              <div class="slider-label">
+                <span>Angle (Shift = 15° snap)</span>
+                <span id="selAngleVal" class="slider-val">0°</span>
+              </div>
+              <input id="selAngleSlider" type="range" min="0" max="360" step="1" value="0" />
+            </div>
+
+            <div class="grid-2">
+              <button id="btnSelFlip" class="btn">Flip / Reverse</button>
+              <button id="btnSelDel" class="btn btn-danger">Delete</button>
+            </div>
+          </section>
+
+          <!-- ADD OBJECTS -->
+          <section class="section">
+            <div class="section-header">
+              <span class="section-title">Add Objects</span>
+              <button id="btnClearAll" class="text-link">Clear All</button>
+            </div>
+            <div class="grid-2">
+              <button data-spawn="bar" class="btn spawn-btn">
+                <span class="mini-bar"><span></span><span></span></span>
+                <span>+ Bar Magnet</span>
+              </button>
+              <button data-spawn="horseshoe" class="btn spawn-btn">
+                <span style="font-size:14px;line-height:1;">🧲</span>
+                <span>+ Horseshoe</span>
+              </button>
+              <button data-spawn="wireOut" class="btn spawn-btn">
+                <span class="mini-wire">⊙</span>
+                <span>+ Wire (⊙)</span>
+              </button>
+              <button data-spawn="wireIn" class="btn spawn-btn">
+                <span class="mini-wire">⊗</span>
+                <span>+ Wire (⊗)</span>
+              </button>
+              <button data-spawn="solenoid" class="btn spawn-btn span-2">
+                <span style="font-family:var(--font-mono);color:#b45309;font-weight:700;">⊙⊗</span>
+                <span>+ Solenoid (Coil)</span>
+              </button>
+            </div>
+          </section>
+
+          <hr class="divider" />
+
+          <!-- DISPLAY TOGGLES & CONTROLS -->
+          <section class="section">
+            <span class="section-title">Display &amp; Visualization</span>
+
+            <label class="toggle-row">
+              <span>Field Lines (Equal ΔΦ)</span>
+              <input id="chkFieldLines" type="checkbox" checked />
+            </label>
+
+            <div class="sub-group">
+              <div class="slider-group">
+                <div class="slider-label">
+                  <span>Line Density</span>
+                  <span id="densityVal" class="slider-val">11</span>
+                </div>
+                <input id="sliderDensity" type="range" min="4" max="24" step="1" value="11" />
+              </div>
+              <label class="toggle-row sub">
+                <span>Direction Arrows</span>
+                <input id="chkArrows" type="checkbox" checked />
+              </label>
+              <label class="toggle-row sub">
+                <span>Animate Direction</span>
+                <input id="chkAnimateFlow" type="checkbox" />
+              </label>
+            </div>
+
+            <label class="toggle-row">
+              <span>Iron Filings</span>
+              <input id="chkFilings" type="checkbox" />
+            </label>
+            <button id="btnShakeFilings" class="btn" style="font-size:11.5px;padding:6px 9px;">Shake Filings</button>
+
+            <label class="toggle-row">
+              <span>Compass Grid</span>
+              <input id="chkVectorGrid" type="checkbox" />
+            </label>
+
+            <label class="toggle-row">
+              <span>Field Heatmap (|B|)</span>
+              <input id="chkHeatmap" type="checkbox" />
+            </label>
+
+            <label class="toggle-row">
+              <span>Neutral Points (B = 0)</span>
+              <input id="chkNullPoints" type="checkbox" />
+            </label>
+          </section>
+
+          <hr class="divider" />
+
+          <!-- UNIFORM EXTERNAL FIELD (B0) -->
+          <section class="section">
+            <label class="toggle-row">
+              <span class="section-title" style="color:var(--text);">Uniform External Field (B₀)</span>
+              <input id="chkExtField" type="checkbox" />
+            </label>
+            <div id="extFieldControls" style="display:none; flex-direction:column; gap:8px;">
+              <div class="dir-pills" id="extFieldPills">
+                <button data-ext="right" class="dir-pill active">→</button>
+                <button data-ext="left" class="dir-pill">←</button>
+                <button data-ext="up" class="dir-pill">↑</button>
+                <button data-ext="down" class="dir-pill">↓</button>
+              </div>
+              <div class="slider-group">
+                <div class="slider-label">
+                  <span>Strength B₀</span>
+                  <span id="extStrengthVal" class="slider-val">0.35</span>
+                </div>
+                <input id="extStrengthSlider" type="range" min="0.05" max="1.2" step="0.05" value="0.35" />
+              </div>
+            </div>
+          </section>
+
+          <hr class="divider" />
+
+          <!-- INTERACTIVE INSTRUMENTS -->
+          <section class="section">
+            <span class="section-title">Lab Instruments</span>
+
+            <label class="toggle-row">
+              <span>Plotting Compass</span>
+              <input id="chkCompass" type="checkbox" checked />
+            </label>
+
+            <label class="toggle-row">
+              <span>Hall Probe (Teslameter)</span>
+              <input id="chkProbe" type="checkbox" checked />
+            </label>
+
+            <div class="grid-2" style="margin-top:2px;">
+              <button id="btnTraceMode" class="btn btn-amber">📍 Trace Line</button>
+              <button id="btnClearTraces" class="btn">Clear Traced (<span id="traceCount">0</span>)</button>
+            </div>
+          </section>
+
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONSTANTS & STATE (CANVAS COORDS: +x right, +y down)
+      //    Exact convention: Bx = +dAz/dy, By = -dAz/dx
+      // =========================================================================
+      const WIRE_CORE_A = 8;
+      const WIRE_KW = 24;
+      const K_BAR = 0.65;
+      const K_HS = 0.65;
+      const I_SOL = 0.45;
+      const MT_SCALE = 14.0; // Display calibration: peak pole B ~ 20-35 mT
+
+      const canvas = document.getElementById('simCanvas');
+      const ctx = canvas.getContext('2d');
+      const canvasWrap = document.getElementById('canvasWrap');
+
+      const heatCanvas = document.createElement('canvas');
+      const heatCtx = heatCanvas.getContext('2d');
+
+      let W = 960;
+      let H = 640;
+      let dpr = window.devicePixelRatio || 1;
+      let timeSec = 0;
+      let lastFrame = performance.now();
+
+      let nextId = 1;
+      let currentPreset = 'attracting';
+      let sources = [];
+      let selectedId = null;
+
+      // Uniform external field B0
+      const extField = {
+        enabled: false,
+        dir: 'right',
+        strength: 0.35,
+        bx: 0,
+        by: 0,
+      };
+
+      const opts = {
+        fieldLines: true,
+        density: 11,
+        arrows: true,
+        animateFlow: false,
+        filings: false,
+        vectorGrid: false,
+        heatmap: false,
+        nullPoints: false,
+        compass: true,
+        probe: true,
+        traceMode: false,
+      };
+
+      // Draggable lab instruments (canvas coordinates)
+      const compass = { x: 200, y: 140, r: 27, angle: 0, omega: 0, initialized: false };
+      const hallProbe = { x: 160, y: 140, r: 14, initialized: false };
+
+      let customSeeds = [];
+      let cachedCustomLines = [];
+
+      // Iron filings state (~2,200 particles)
+      let filings = [];
+      let filingsSettleTimer = 0;
+      let filingsDriftTimer = 0;
+
+      // Cached physics & contours
+      let isInteracting = false;
+      let fieldDirty = true;
+      let cachedPolylines = []; // [{ pts: [{x,y}], cumLen: [number], totalLen: number }]
+      let cachedNullPoints = []; // [{ x, y }]
+
+      // Flattened primitives for fast evaluation
+      let flatSheets = [];
+      let flatWires = [];
+
+      const pointer = {
+        down: false,
+        x: 0,
+        y: 0,
+        dragType: null, // 'source' | 'rotate' | 'compass' | 'probe'
+        dragTarget: null,
+        offX: 0,
+        offY: 0,
+        shift: false,
+      };
+
+      // =========================================================================
+      // 2. EXACT 2D MAGNETOSTATICS ENGINE (Bx = +dAz/dy, By = -dAz/dx)
+      // =========================================================================
+      function sheetF(s, v) {
+        const r2 = s * s + v * v;
+        if (r2 < 1e-12) return 0;
+        return 0.5 * (s * Math.log(r2) - 2 * s + (Math.abs(v) < 1e-9 ? 0 : 2 * v * Math.atan(s / v)));
+      }
+
+      function rebuildFlatSources() {
+        flatSheets = [];
+        flatWires = [];
+
+        const pushSheet = (x1, y1, x2, y2, K) => {
+          const dx = x2 - x1;
+          const dy = y2 - y1;
+          const L = Math.hypot(dx, dy);
+          if (L < 1e-6) return;
+          flatSheets.push({ x1, y1, L, tx: dx / L, ty: dy / L, K });
+        };
+
+        for (let i = 0; i < sources.length; i++) {
+          const s = sources[i];
+          const cos = Math.cos(s.angle || 0);
+          const sin = Math.sin(s.angle || 0);
+          const toW = (lx, ly) => ({
+            x: s.x + lx * cos - ly * sin,
+            y: s.y + lx * sin + ly * cos,
+          });
+
+          if (s.type === 'wire') {
+            flatWires.push({
+              x0: s.x,
+              y0: s.y,
+              kI: WIRE_KW * s.strength * s.polarity,
+              a2: WIRE_CORE_A * WIRE_CORE_A,
+            });
+          } else if (s.type === 'bar') {
+            const a = s.halfL;
+            const b = s.halfW;
+            const K = K_BAR * s.strength * s.polarity;
+            const t1 = toW(-a, -b), t2 = toW(+a, -b);
+            const b1 = toW(-a, +b), b2 = toW(+a, +b);
+            pushSheet(t1.x, t1.y, t2.x, t2.y, +K);
+            pushSheet(b1.x, b1.y, b2.x, b2.y, -K);
+          } else if (s.type === 'horseshoe') {
+            const { R_in, R_out, R_mid, yBend, yTip } = s;
+            const K = K_HS * s.strength * s.polarity;
+
+            // 4 exact straight sheets
+            const lo1 = toW(-R_out, yTip), lo2 = toW(-R_out, yBend);
+            const ro1 = toW(+R_out, yTip), ro2 = toW(+R_out, yBend);
+            const li1 = toW(-R_in, yTip),  li2 = toW(-R_in, yBend);
+            const ri1 = toW(+R_in, yTip),  ri2 = toW(+R_in, yBend);
+
+            pushSheet(lo1.x, lo1.y, lo2.x, lo2.y, +K);
+            pushSheet(ro1.x, ro1.y, ro2.x, ro2.y, +K);
+            pushSheet(li1.x, li1.y, li2.x, li2.y, -K);
+            pushSheet(ri1.x, ri1.y, ri2.x, ri2.y, -K);
+
+            // 2 semicircular U-bends: M = 24 strictly symmetric midpoint elements
+            const M = 24;
+            const kI_arc = K * (Math.PI * R_mid / M);
+            for (let j = 0; j < M; j++) {
+              const phi = (j + 0.5) * Math.PI / M;
+              const cp = Math.cos(phi);
+              const sp = Math.sin(phi);
+              const pOut = toW(R_out * cp, yBend + R_out * sp);
+              const pIn  = toW(R_in * cp,  yBend + R_in * sp);
+              flatWires.push({ x0: pOut.x, y0: pOut.y, kI: +kI_arc, a2: 16 });
+              flatWires.push({ x0: pIn.x,  y0: pIn.y,  kI: -kI_arc, a2: 16 });
+            }
+          } else if (s.type === 'solenoid') {
+            const a = s.halfL;
+            const b = s.halfW;
+            const N = 10;
+            const kI = WIRE_KW * I_SOL * s.strength * s.polarity;
+            const xStart = -a + 8;
+            const xEnd = a - 8;
+            for (let j = 0; j < N; j++) {
+              const lx = xStart + (j / (N - 1)) * (xEnd - xStart);
+              const pTop = toW(lx, -b);
+              const pBot = toW(lx, +b);
+              flatWires.push({ x0: pTop.x, y0: pTop.y, kI: +kI, a2: 36 });
+              flatWires.push({ x0: pBot.x, y0: pBot.y, kI: -kI, a2: 36 });
+            }
+          }
+        }
+      }
+
+      function getAz(x, y) {
+        let Az = extField.bx * y - extField.by * x;
+
+        for (let i = 0; i < flatSheets.length; i++) {
+          const sh = flatSheets[i];
+          const dx = x - sh.x1;
+          const dy = y - sh.y1;
+          const u = dx * sh.tx + dy * sh.ty;
+          const v = -dx * sh.ty + dy * sh.tx;
+          Az += sh.K * (sheetF(u, v) - sheetF(u - sh.L, v));
+        }
+
+        for (let i = 0; i < flatWires.length; i++) {
+          const w = flatWires[i];
+          const dx = x - w.x0;
+          const dy = y - w.y0;
+          Az += 0.5 * w.kI * Math.log(dx * dx + dy * dy + w.a2);
+        }
+
+        return Az;
+      }
+
+      function getField(x, y) {
+        let bx = extField.bx;
+        let by = extField.by;
+
+        for (let i = 0; i < flatSheets.length; i++) {
+          const sh = flatSheets[i];
+          const dx = x - sh.x1;
+          const dy = y - sh.y1;
+          const u = dx * sh.tx + dy * sh.ty;
+          const v = -dx * sh.ty + dy * sh.tx;
+          const uL = u - sh.L;
+          const Bu = Math.abs(v) < 1e-6 ? 0 : sh.K * (Math.atan(u / v) - Math.atan(uL / v));
+          const Bv = 0.5 * sh.K * Math.log((uL * uL + v * v + 2.25) / (u * u + v * v + 2.25));
+          bx += Bu * sh.tx - Bv * sh.ty;
+          by += Bu * sh.ty + Bv * sh.tx;
+        }
+
+        for (let i = 0; i < flatWires.length; i++) {
+          const w = flatWires[i];
+          const dx = x - w.x0;
+          const dy = y - w.y0;
+          const inv = w.kI / (dx * dx + dy * dy + w.a2);
+          bx += inv * dy;
+          by += -inv * dx;
+        }
+
+        return { bx, by };
+      }
+
+      function isInsideSolidMagnet(x, y, margin = 0) {
+        for (let i = 0; i < sources.length; i++) {
+          const s = sources[i];
+          if (s.type === 'wire') {
+            const dx = x - s.x;
+            const dy = y - s.y;
+            const r = 13 + margin;
+            if (dx * dx + dy * dy <= r * r) return true;
+            continue;
+          }
+          const dx = x - s.x;
+          const dy = y - s.y;
+          const cos = Math.cos(s.angle);
+          const sin = Math.sin(s.angle);
+          const lx = dx * cos + dy * sin;
+          const ly = -dx * sin + dy * cos;
+
+          if (s.type === 'bar') {
+            if (Math.abs(lx) <= s.halfL + margin && Math.abs(ly) <= s.halfW + margin) return true;
+          } else if (s.type === 'solenoid') {
+            if (Math.abs(lx) <= s.halfL + margin && Math.abs(ly) <= s.halfW + margin) return true;
+          } else if (s.type === 'horseshoe') {
+            const { R_in, R_out, yBend, yTip } = s;
+            if (ly >= yTip - margin && ly <= yBend) {
+              if ((lx >= -R_out - margin && lx <= -R_in + margin) ||
+                  (lx >= R_in - margin && lx <= R_out + margin)) return true;
+            } else if (ly > yBend) {
+              const r = Math.hypot(lx, ly - yBend);
+              if (r >= R_in - margin && r <= R_out + margin) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      // =========================================================================
+      // 3. EXACT MARCHING SQUARES + GUARANTEED +B ORIENTATION & STITCHING
+      // =========================================================================
+      function computeContours() {
+        cachedPolylines = [];
+        if (!opts.fieldLines) return;
+        if (sources.length === 0 && !extField.enabled) return;
+
+        const step = isInteracting ? 12 : 6;
+        const nx = Math.ceil(W / step) + 1;
+        const ny = Math.ceil(H / step) + 1;
+        const grid = new Float64Array(nx * ny);
+
+        let minAz = Infinity;
+        let maxAz = -Infinity;
+
+        for (let iy = 0; iy < ny; iy++) {
+          const y = iy * step;
+          const row = iy * nx;
+          for (let ix = 0; ix < nx; ix++) {
+            const x = ix * step;
+            const val = getAz(x, y);
+            grid[row + ix] = val;
+            if (val < minAz) minAz = val;
+            if (val > maxAz) maxAz = val;
+          }
+        }
+
+        const dA = 140 / opts.density;
+        const kGlobalMin = Math.floor(minAz / dA) - 1;
+        const kGlobalMax = Math.ceil(maxAz / dA) + 1;
+
+        // Per-level directed segment list
+        const levelSegs = new Map();
+
+        const interp = (va, vb, c) => {
+          const denom = vb - va;
+          if (Math.abs(denom) < 1e-12) return 0.5;
+          const t = (c - va) / denom;
+          return t < 0 ? 0 : (t > 1 ? 1 : t);
+        };
+
+        const emitOriented = (k, pA, pB, cellBx, cellBy) => {
+          let ax = pA[0], ay = pA[1], bx = pB[0], by = pB[1];
+          const dot = (bx - ax) * cellBx + (by - ay) * cellBy;
+          if (dot < 0) {
+            const tx = ax, ty = ay;
+            ax = bx; ay = by;
+            bx = tx; by = ty;
+          }
+          let arr = levelSegs.get(k);
+          if (!arr) {
+            arr = [];
+            levelSegs.set(k, arr);
+          }
+          arr.push({ ax, ay, bx, by });
+        };
+
+        for (let iy = 0; iy < ny - 1; iy++) {
+          const y0 = iy * step;
+          const y1 = y0 + step;
+          const row0 = iy * nx;
+          const row1 = row0 + nx;
+
+          for (let ix = 0; ix < nx - 1; ix++) {
+            const v00 = grid[row0 + ix];
+            const v10 = grid[row0 + ix + 1];
+            const v11 = grid[row1 + ix + 1];
+            const v01 = grid[row1 + ix];
+
+            let vmin = v00, vmax = v00;
+            if (v10 < vmin) vmin = v10; else if (v10 > vmax) vmax = v10;
+            if (v11 < vmin) vmin = v11; else if (v11 > vmax) vmax = v11;
+            if (v01 < vmin) vmin = v01; else if (v01 > vmax) vmax = v01;
+
+            const kMin = Math.max(kGlobalMin, Math.ceil(vmin / dA - 0.5));
+            const kMax = Math.min(kGlobalMax, Math.floor(vmax / dA - 0.5));
+            if (kMin > kMax) continue;
+
+            // Safety cap for extreme cells
+            const count = kMax - kMin + 1;
+            const kStart = count > 26 ? Math.floor(0.5 * (kMin + kMax) - 13) : kMin;
+            const kEnd = count > 26 ? kStart + 26 : kMax;
+
+            const x0 = ix * step;
+            const x1 = x0 + step;
+
+            // Exact cell B direction from 4 corner Az values
+            const dAz_dx = ((v10 - v00) + (v11 - v01)) * 0.5;
+            const dAz_dy = ((v01 - v00) + (v11 - v10)) * 0.5;
+            const cellBx = +dAz_dy;
+            const cellBy = -dAz_dx;
+
+            for (let k = kStart; k <= kEnd; k++) {
+              const c = (k + 0.5) * dA;
+              const m = (v00 > c ? 1 : 0) | (v10 > c ? 2 : 0) | (v11 > c ? 4 : 0) | (v01 > c ? 8 : 0);
+              if (m === 0 || m === 15) continue;
+
+              const pTop    = () => [x0 + interp(v00, v10, c) * step, y0];
+              const pRight  = () => [x1, y0 + interp(v10, v11, c) * step];
+              const pBottom = () => [x0 + interp(v01, v11, c) * step, y1];
+              const pLeft   = () => [x0, y0 + interp(v00, v01, c) * step];
+
+              switch (m) {
+                case 1:  case 14: emitOriented(k, pLeft(), pTop(), cellBx, cellBy); break;
+                case 2:  case 13: emitOriented(k, pTop(), pRight(), cellBx, cellBy); break;
+                case 3:  case 12: emitOriented(k, pLeft(), pRight(), cellBx, cellBy); break;
+                case 4:  case 11: emitOriented(k, pRight(), pBottom(), cellBx, cellBy); break;
+                case 6:  case 9:  emitOriented(k, pTop(), pBottom(), cellBx, cellBy); break;
+                case 7:  case 8:  emitOriented(k, pLeft(), pBottom(), cellBx, cellBy); break;
+                case 5: {
+                  const vc = 0.25 * (v00 + v10 + v11 + v01);
+                  if (vc > c) {
+                    emitOriented(k, pLeft(), pBottom(), cellBx, cellBy);
+                    emitOriented(k, pRight(), pTop(), cellBx, cellBy);
+                  } else {
+                    emitOriented(k, pLeft(), pTop(), cellBx, cellBy);
+                    emitOriented(k, pRight(), pBottom(), cellBx, cellBy);
+                  }
+                  break;
+                }
+                case 10: {
+                  const vc = 0.25 * (v00 + v10 + v11 + v01);
+                  if (vc > c) {
+                    emitOriented(k, pTop(), pLeft(), cellBx, cellBy);
+                    emitOriented(k, pBottom(), pRight(), cellBx, cellBy);
+                  } else {
+                    emitOriented(k, pTop(), pRight(), cellBx, cellBy);
+                    emitOriented(k, pBottom(), pLeft(), cellBx, cellBy);
+                  }
+                  break;
+                }
+              }
+            }
+          }
+        }
+
+        // Stitch directed segments (start -> end) using quantized 0.01 px keys
+        const qKey = (x, y) => `${Math.round(x * 100)},${Math.round(y * 100)}`;
+
+        for (const segs of levelSegs.values()) {
+          const nSeg = segs.length;
+          const used = new Uint8Array(nSeg);
+          const startMap = new Map();
+          const endMap = new Map();
+
+          for (let i = 0; i < nSeg; i++) {
+            const s = segs[i];
+            const sk = qKey(s.ax, s.ay);
+            const ek = qKey(s.bx, s.by);
+            if (!startMap.has(sk)) startMap.set(sk, []);
+            startMap.get(sk).push(i);
+            if (!endMap.has(ek)) endMap.set(ek, []);
+            endMap.get(ek).push(i);
+          }
+
+          const pickUnused = (map, key) => {
+            const list = map.get(key);
+            if (!list) return -1;
+            for (let i = 0; i < list.length; i++) {
+              if (!used[list[i]]) return list[i];
+            }
+            return -1;
+          };
+
+          for (let i = 0; i < nSeg; i++) {
+            if (used[i]) continue;
+            used[i] = 1;
+            const s0 = segs[i];
+
+            // Walk forward (start -> end)
+            const fwd = [{ x: s0.ax, y: s0.ay }, { x: s0.bx, y: s0.by }];
+            let curKey = qKey(s0.bx, s0.by);
+            while (true) {
+              const nxtIdx = pickUnused(startMap, curKey);
+              if (nxtIdx < 0) break;
+              used[nxtIdx] = 1;
+              const ns = segs[nxtIdx];
+              fwd.push({ x: ns.bx, y: ns.by });
+              curKey = qKey(ns.bx, ns.by);
+            }
+
+            // Walk backward (end -> start)
+            const bwd = [];
+            curKey = qKey(s0.ax, s0.ay);
+            while (true) {
+              const prvIdx = pickUnused(endMap, curKey);
+              if (prvIdx < 0) break;
+              used[prvIdx] = 1;
+              const ps = segs[prvIdx];
+              bwd.push({ x: ps.ax, y: ps.ay });
+              curKey = qKey(ps.ax, ps.ay);
+            }
+
+            bwd.reverse();
+            const pts = bwd.concat(fwd);
+            if (pts.length < 2) continue;
+
+            // Final exact getField(mx, my) orientation verification
+            let alignSum = 0;
+            const stride = Math.max(1, Math.floor((pts.length - 1) / 8));
+            for (let j = 0; j < pts.length - 1; j += stride) {
+              const p0 = pts[j], p1 = pts[j + 1];
+              const mx = 0.5 * (p0.x + p1.x);
+              const my = 0.5 * (p0.y + p1.y);
+              const b = getField(mx, my);
+              alignSum += (p1.x - p0.x) * b.bx + (p1.y - p0.y) * b.by;
+            }
+            if (alignSum < 0) pts.reverse();
+
+            // Precompute cumulative arc lengths
+            const cumLen = new Float64Array(pts.length);
+            let totalLen = 0;
+            for (let j = 1; j < pts.length; j++) {
+              totalLen += Math.hypot(pts[j].x - pts[j - 1].x, pts[j].y - pts[j - 1].y);
+              cumLen[j] = totalLen;
+            }
+            if (totalLen > 4) {
+              cachedPolylines.push({ pts, cumLen, totalLen });
+            }
+          }
+        }
+      }
+
+      // =========================================================================
+      // 4. CUSTOM RK4 LINE TRACER
+      // =========================================================================
+      function traceCustomLine(x0, y0) {
+        const h = 3.5;
+        const maxSteps = 850;
+        const margin = 240;
+
+        const rk4 = (x, y, dir) => {
+          const uB = (px, py) => {
+            const b = getField(px, py);
+            const m = Math.hypot(b.bx, b.by);
+            if (m < 1e-4) return null;
+            return { ux: (b.bx / m) * dir, uy: (b.by / m) * dir };
+          };
+          const k1 = uB(x, y); if (!k1) return null;
+          const k2 = uB(x + 0.5 * h * k1.ux, y + 0.5 * h * k1.uy); if (!k2) return null;
+          const k3 = uB(x + 0.5 * h * k2.ux, y + 0.5 * h * k2.uy); if (!k3) return null;
+          const k4 = uB(x + h * k3.ux, y + h * k3.uy); if (!k4) return null;
+          return {
+            x: x + (h / 6) * (k1.ux + 2 * k2.ux + 2 * k3.ux + k4.ux),
+            y: y + (h / 6) * (k1.uy + 2 * k2.uy + 2 * k3.uy + k4.uy),
+          };
+        };
+
+        const fwd = [{ x: x0, y: y0 }];
+        const bwd = [{ x: x0, y: y0 }];
+        let fAlive = true, bAlive = true;
+
+        for (let step = 1; step <= maxSteps; step++) {
+          if (!fAlive && !bAlive) break;
+          if (fAlive) {
+            const cur = fwd[fwd.length - 1];
+            const nxt = rk4(cur.x, cur.y, +1);
+            if (!nxt || nxt.x < -margin || nxt.x > W + margin || nxt.y < -margin || nxt.y > H + margin) fAlive = false;
+            else fwd.push(nxt);
+          }
+          if (bAlive) {
+            const cur = bwd[bwd.length - 1];
+            const nxt = rk4(cur.x, cur.y, -1);
+            if (!nxt || nxt.x < -margin || nxt.x > W + margin || nxt.y < -margin || nxt.y > H + margin) bAlive = false;
+            else bwd.push(nxt);
+          }
+          if (step > 10 && fAlive && bAlive) {
+            const fh = fwd[fwd.length - 1];
+            const bh = bwd[bwd.length - 1];
+            if (Math.hypot(fh.x - bh.x, fh.y - bh.y) < h * 1.6) {
+              fwd.push({ x: 0.5 * (fh.x + bh.x), y: 0.5 * (fh.y + bh.y) });
+              break;
+            }
+          }
+        }
+        return bwd.reverse().concat(fwd.slice(1));
+      }
+
+      function recomputeCustomLines() {
+        cachedCustomLines = customSeeds.map(s => traceCustomLine(s.x, s.y));
+      }
+
+      // =========================================================================
+      // 5. NEUTRAL POINTS (GRID SCAN + 2D NEWTON-RAPHSON)
+      // =========================================================================
+      function computeNullPoints() {
+        cachedNullPoints = [];
+        if (!opts.nullPoints || (sources.length === 0 && !extField.enabled)) return;
+
+        const cols = 30;
+        const rows = 22;
+        const stepX = W / cols;
+        const stepY = H / rows;
+        const b2Grid = new Float64Array(cols * rows);
+
+        for (let r = 0; r < rows; r++) {
+          const y = (r + 0.5) * stepY;
+          for (let c = 0; c < cols; c++) {
+            const x = (c + 0.5) * stepX;
+            const b = getField(x, y);
+            b2Grid[r * cols + c] = b.bx * b.bx + b.by * b.by;
+          }
+        }
+
+        for (let r = 1; r < rows - 1; r++) {
+          for (let c = 1; c < cols - 1; c++) {
+            const val = b2Grid[r * cols + c];
+            if (val > 1.5) continue;
+            let isMin = true;
+            for (let dr = -1; dr <= 1 && isMin; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                if (dr === 0 && dc === 0) continue;
+                if (b2Grid[(r + dr) * cols + (c + dc)] < val) { isMin = false; break; }
+              }
+            }
+            if (!isMin) continue;
+
+            let x = (c + 0.5) * stepX;
+            let y = (r + 0.5) * stepY;
+            const eps = 0.5;
+
+            for (let iter = 0; iter < 14; iter++) {
+              const b = getField(x, y);
+              if (b.bx * b.bx + b.by * b.by < 1e-8) break;
+              const bxP = getField(x + eps, y);
+              const bxM = getField(x - eps, y);
+              const byP = getField(x, y + eps);
+              const byM = getField(x, y - eps);
+
+              const j11 = (bxP.bx - bxM.bx) / (2 * eps);
+              const j12 = (byP.bx - byM.bx) / (2 * eps);
+              const j21 = (bxP.by - bxM.by) / (2 * eps);
+              const j22 = (byP.by - byM.by) / (2 * eps);
+              const det = j11 * j22 - j12 * j21;
+              if (Math.abs(det) < 1e-10) break;
+
+              let dx = -(j22 * b.bx - j12 * b.by) / det;
+              let dy = -(-j21 * b.bx + j11 * b.by) / det;
+              const stepLen = Math.hypot(dx, dy);
+              if (stepLen > 24) { dx *= 24 / stepLen; dy *= 24 / stepLen; }
+              x += dx;
+              y += dy;
+              if (stepLen < 1e-3) break;
+            }
+
+            const bf = getField(x, y);
+            const mag = Math.hypot(bf.bx, bf.by);
+            if (mag < 0.02 && x > 10 && x < W - 10 && y > 10 && y < H - 10 && !isInsideSolidMagnet(x, y, 8)) {
+              const dup = cachedNullPoints.some(p => Math.hypot(p.x - x, p.y - y) < 22);
+              if (!dup) cachedNullPoints.push({ x, y });
+            }
+          }
+        }
+      }
+
+      // =========================================================================
+      // 6. FIELD HEATMAP
+      // =========================================================================
+      function updateHeatmap() {
+        if (!opts.heatmap) return;
+        const scale = isInteracting ? 10 : 6;
+        const hw = Math.max(1, Math.ceil(W / scale));
+        const hh = Math.max(1, Math.ceil(H / scale));
+        if (heatCanvas.width !== hw || heatCanvas.height !== hh) {
+          heatCanvas.width = hw;
+          heatCanvas.height = hh;
+        }
+        const img = heatCtx.createImageData(hw, hh);
+        const data = img.data;
+
+        for (let py = 0; py < hh; py++) {
+          const y = (py + 0.5) * scale;
+          for (let px = 0; px < hw; px++) {
+            const x = (px + 0.5) * scale;
+            const b = getField(x, y);
+            const mag = Math.hypot(b.bx, b.by);
+            const t = Math.min(1, Math.log1p(mag * 1.4) / Math.log1p(6));
+
+            let r, g, bCol, a;
+            if (t < 0.4) {
+              const u = t / 0.4;
+              r = 56 + u * 40;
+              g = 189 - u * 15;
+              bCol = 248 - u * 50;
+              a = 8 + u * 52;
+            } else if (t < 0.75) {
+              const u = (t - 0.4) / 0.35;
+              r = 96 + u * 155;
+              g = 174 + u * 18;
+              bCol = 198 - u * 155;
+              a = 60 + u * 48;
+            } else {
+              const u = (t - 0.75) / 0.25;
+              r = 251 - u * 20;
+              g = 192 - u * 130;
+              bCol = 43 + u * 40;
+              a = 108 + u * 44;
+            }
+            const idx = (py * hw + px) * 4;
+            data[idx] = r;
+            data[idx + 1] = g;
+            data[idx + 2] = bCol;
+            data[idx + 3] = a;
+          }
+        }
+        heatCtx.putImageData(img, 0, 0);
+      }
+
+      // =========================================================================
+      // 7. IRON FILINGS (2,200 PARTICLES, CRISP METALLIC RODS, REALISTIC SETTLE)
+      // =========================================================================
+      const FILING_SHADES = ['#0f172a', '#1e293b', '#334155'];
+
+      function populateFilings(shake = false) {
+        if (W < 20 || H < 20) return;
+        const count = 2200;
+        filings = new Array(count);
+        for (let i = 0; i < count; i++) {
+          const x = 8 + Math.random() * (W - 16);
+          const y = 8 + Math.random() * (H - 16);
+          const restAngle = Math.random() * Math.PI;
+          let angle = restAngle;
+          if (!shake) {
+            const b = getField(x, y);
+            const mag = Math.hypot(b.bx, b.by);
+            if (mag > 0.008) {
+              // Start slightly offset from fieldAngle so user sees crisp settling motion
+              angle = Math.atan2(b.by, b.bx) + (Math.random() - 0.5) * 0.45;
+            }
+          }
+          filings[i] = {
+            x,
+            y,
+            angle,
+            restAngle,
+            len: 6.0 + Math.random() * 3.5,
+            width: 1.4 + Math.random() * 0.4,
+            shade: FILING_SHADES[i % 3],
+            alpha: 0.78 + Math.random() * 0.14,
+            driftDist: 0,
+          };
+        }
+        filingsSettleTimer = shake ? 1.4 : 0.7;
+        filingsDriftTimer = shake ? 0.5 : 0;
+      }
+
+      function updateFilings(dt) {
+        if (!opts.filings) return;
+        if (filings.length === 0 && W > 20 && H > 20) {
+          populateFilings(false);
+        }
+        if (filingsSettleTimer <= 0 && !isInteracting) return;
+
+        if (!isInteracting) {
+          filingsSettleTimer = Math.max(0, filingsSettleTimer - dt);
+        }
+        const doDrift = filingsDriftTimer > 0;
+        if (doDrift) {
+          filingsDriftTimer = Math.max(0, filingsDriftTimer - dt);
+        }
+
+        for (let i = 0; i < filings.length; i++) {
+          const f = filings[i];
+          const b = getField(f.x, f.y);
+          const Bmag = Math.hypot(b.bx, b.by);
+
+          if (Bmag > 0.008) {
+            const alignStrength = Bmag / (Bmag + 0.035);
+            const fieldAngle = Math.atan2(b.by, b.bx);
+            const diff = 0.5 * Math.atan2(
+              Math.sin(2 * (fieldAngle - f.angle)),
+              Math.cos(2 * (fieldAngle - f.angle))
+            );
+            f.angle += diff * Math.min(1, dt * (2.5 + 18 * alignStrength));
+
+            // Brief bounded micro-drift during Shake Filings for subtle chain-like striations
+            if (doDrift && f.driftDist < 10 && !isInsideSolidMagnet(f.x, f.y, 4)) {
+              const step = dt * 16 * alignStrength * ((i & 1) ? 1 : -1);
+              const nx = f.x + Math.cos(fieldAngle) * step;
+              const ny = f.y + Math.sin(fieldAngle) * step;
+              if (nx > 6 && nx < W - 6 && ny > 6 && ny < H - 6 && !isInsideSolidMagnet(nx, ny, 2)) {
+                f.x = nx;
+                f.y = ny;
+                f.driftDist += Math.abs(step);
+              }
+            }
+          }
+        }
+      }
+
+      // =========================================================================
+      // 8. OBJECT FACTORIES & 9 PRESETS
+      // =========================================================================
+      function createBar(x, y, angle = 0, strength = 1.0, polarity = 1) {
+        return { id: nextId++, type: 'bar', x, y, halfL: 56, halfW: 18, angle, strength, polarity };
+      }
+      function createHorseshoe(x, y, angle = 0, strength = 1.0, polarity = 1) {
+        return {
+          id: nextId++,
+          type: 'horseshoe',
+          x,
+          y,
+          R_in: 32,
+          armW: 24,
+          R_out: 56,
+          R_mid: 44,
+          yBend: 10,
+          yTip: -64,
+          angle,
+          strength,
+          polarity,
+        };
+      }
+      function createSolenoid(x, y, angle = 0, strength = 1.0, polarity = 1) {
+        return { id: nextId++, type: 'solenoid', x, y, halfL: 78, halfW: 26, angle, strength, polarity };
+      }
+      function createWire(x, y, polarity = 1, strength = 1.0) {
+        return { id: nextId++, type: 'wire', x, y, angle: 0, strength, polarity };
+      }
+
+      function updateExtFieldVectors() {
+        if (!extField.enabled) {
+          extField.bx = 0;
+          extField.by = 0;
+        } else {
+          const s = extField.strength;
+          extField.bx = extField.dir === 'right' ? s : (extField.dir === 'left' ? -s : 0);
+          extField.by = extField.dir === 'down' ? s : (extField.dir === 'up' ? -s : 0);
+        }
+      }
+
+      function setExtField(enabled, dir = extField.dir, strength = extField.strength) {
+        extField.enabled = enabled;
+        extField.dir = dir;
+        extField.strength = strength;
+        updateExtFieldVectors();
+
+        document.getElementById('chkExtField').checked = enabled;
+        document.getElementById('extFieldControls').style.display = enabled ? 'flex' : 'none';
+        document.querySelectorAll('#extFieldPills .dir-pill').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.ext === dir);
+        });
+        document.getElementById('extStrengthSlider').value = strength;
+        document.getElementById('extStrengthVal').textContent = strength.toFixed(2);
+      }
+
+      function loadPreset(name) {
+        currentPreset = name;
+        sources = [];
+        customSeeds = [];
+        cachedCustomLines = [];
+        selectedId = null;
+        setExtField(false, 'right', 0.35);
+        opts.nullPoints = false;
+
+        const cx = W * 0.5;
+        const cy = H * 0.5;
+
+        switch (name) {
+          case 'bar':
+            sources.push(createBar(cx, cy, 0, 1.0, 1));
+            break;
+          case 'attracting':
+            sources.push(createBar(cx - 115, cy, 0, 1.0, 1));
+            sources.push(createBar(cx + 115, cy, 0, 1.0, 1));
+            break;
+          case 'repelling':
+            sources.push(createBar(cx - 115, cy, 0, 1.0, 1));
+            sources.push(createBar(cx + 115, cy, Math.PI, 1.0, 1));
+            opts.nullPoints = true;
+            break;
+          case 'horseshoe':
+            sources.push(createHorseshoe(cx, cy, 0, 1.0, 1));
+            break;
+          case 'singleWire':
+            sources.push(createWire(cx, cy, 1, 1.0));
+            break;
+          case 'parallelSame':
+            sources.push(createWire(cx - 90, cy, 1, 1.0));
+            sources.push(createWire(cx + 90, cy, 1, 1.0));
+            opts.nullPoints = true;
+            break;
+          case 'parallelOpp':
+            sources.push(createWire(cx - 90, cy, 1, 1.0));
+            sources.push(createWire(cx + 90, cy, -1, 1.0));
+            break;
+          case 'solenoid':
+            sources.push(createSolenoid(cx, cy, 0, 1.0, 1));
+            break;
+          case 'catapult':
+            sources.push(createWire(cx, cy, 1, 1.0));
+            setExtField(true, 'right', 0.35);
+            opts.nullPoints = true;
+            break;
+        }
+
+        if (!compass.initialized) {
+          compass.x = cx + 170;
+          compass.y = cy - 120;
+          compass.initialized = true;
+        }
+        if (!hallProbe.initialized) {
+          hallProbe.x = cx - 170;
+          hallProbe.y = cy - 120;
+          hallProbe.initialized = true;
+        }
+
+        syncUI();
+        markDirty();
+        if (opts.filings) filingsSettleTimer = 1.2;
+      }
+
+      function markDirty() {
+        fieldDirty = true;
+        if (opts.filings) filingsSettleTimer = Math.max(filingsSettleTimer, 1.2);
+      }
+
+      // =========================================================================
+      // 9. RENDERING
+      // =========================================================================
+      function drawLabGrid() {
+        ctx.save();
+        ctx.fillStyle = '#cbd5e1';
+        const step = 32;
+        const ox = (W * 0.5) % step;
+        const oy = (H * 0.5) % step;
+        for (let y = oy; y < H; y += step) {
+          for (let x = ox; x < W; x += step) {
+            ctx.fillRect(x - 0.75, y - 0.75, 1.5, 1.5);
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawVectorGrid() {
+        const step = 42;
+        const ox = (W * 0.5) % step;
+        const oy = (H * 0.5) % step;
+
+        ctx.save();
+        for (let y = oy; y < H; y += step) {
+          for (let x = ox; x < W; x += step) {
+            if (isInsideSolidMagnet(x, y, 4)) continue;
+            const b = getField(x, y);
+            const mag = Math.hypot(b.bx, b.by);
+            if (mag < 0.005) continue;
+
+            const ang = Math.atan2(b.by, b.bx);
+            const alpha = Math.min(0.88, 0.25 + Math.log1p(mag * 1.4) * 0.38);
+
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(ang);
+            ctx.strokeStyle = `rgba(30, 41, 59, ${alpha})`;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(-6, 0); ctx.lineTo(2, 0);
+            ctx.stroke();
+
+            ctx.fillStyle = `rgba(220, 38, 38, ${alpha})`;
+            ctx.beginPath();
+            ctx.moveTo(8, 0); ctx.lineTo(1, -3); ctx.lineTo(1, 3);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawIronFilings() {
+        if (!opts.filings || filings.length === 0) return;
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (let i = 0; i < filings.length; i++) {
+          const f = filings[i];
+          if (isInsideSolidMagnet(f.x, f.y, 1)) continue;
+          const dx = Math.cos(f.angle) * f.len * 0.5;
+          const dy = Math.sin(f.angle) * f.len * 0.5;
+          ctx.globalAlpha = f.alpha;
+          ctx.strokeStyle = f.shade;
+          ctx.lineWidth = f.width;
+          ctx.beginPath();
+          ctx.moveTo(f.x - dx, f.y - dy);
+          ctx.lineTo(f.x + dx, f.y + dy);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawSolenoidBackCoils() {
+        for (const s of sources) {
+          if (s.type !== 'solenoid') continue;
+          ctx.save();
+          ctx.translate(s.x, s.y);
+          ctx.rotate(s.angle);
+          const a = s.halfL;
+          const b = s.halfW;
+
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.45)';
+          ctx.beginPath();
+          ctx.roundRect(-a, -b, 2 * a, 2 * b, 6);
+          ctx.fill();
+
+          const N = 10;
+          const xStart = -a + 8;
+          const xEnd = a - 8;
+          ctx.strokeStyle = 'rgba(180, 83, 9, 0.38)';
+          ctx.lineWidth = 2.4;
+          for (let j = 0; j < N; j++) {
+            const lx = xStart + (j / (N - 1)) * (xEnd - xStart);
+            ctx.beginPath();
+            ctx.moveTo(lx - 4, -b);
+            ctx.lineTo(lx + 4, +b);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      function samplePolylineAt(poly, s) {
+        const { pts, cumLen } = poly;
+        let lo = 0, hi = pts.length - 1;
+        while (lo < hi - 1) {
+          const mid = (lo + hi) >> 1;
+          if (cumLen[mid] <= s) lo = mid;
+          else hi = mid;
+        }
+        const segLen = cumLen[hi] - cumLen[lo];
+        const t = segLen > 1e-6 ? (s - cumLen[lo]) / segLen : 0;
+        const p0 = pts[lo], p1 = pts[hi];
+        const x = p0.x + t * (p1.x - p0.x);
+        const y = p0.y + t * (p1.y - p0.y);
+        const dx = p1.x - p0.x;
+        const dy = p1.y - p0.y;
+        const len = Math.hypot(dx, dy) || 1;
+        return { x, y, tx: dx / len, ty: dy / len };
+      }
+
+      function drawFieldLines() {
+        if (!opts.fieldLines || cachedPolylines.length === 0) return;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(37, 99, 235, 0.82)';
+        ctx.lineWidth = 1.55;
+
+        ctx.beginPath();
+        for (let i = 0; i < cachedPolylines.length; i++) {
+          const pts = cachedPolylines[i].pts;
+          if (pts.length < 2) continue;
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let j = 1; j < pts.length; j++) {
+            ctx.lineTo(pts[j].x, pts[j].y);
+          }
+        }
+        ctx.stroke();
+
+        // Draw static or animated directional arrowheads strictly along +B
+        const showArrows = opts.arrows || opts.animateFlow;
+        if (showArrows) {
+          const spacing = 68;
+          const phase = opts.animateFlow ? ((timeSec * 42) % spacing) : (spacing * 0.5);
+
+          for (let i = 0; i < cachedPolylines.length; i++) {
+            const poly = cachedPolylines[i];
+            if (poly.totalLen < 20) continue;
+
+            for (let s = phase; s < poly.totalLen; s += spacing) {
+              const pt = samplePolylineAt(poly, s);
+              const ang = Math.atan2(pt.ty, pt.tx);
+
+              ctx.save();
+              ctx.translate(pt.x, pt.y);
+              ctx.rotate(ang);
+
+              if (opts.animateFlow) {
+                // Subtle glowing pulse dot right behind each gliding arrowhead
+                ctx.fillStyle = 'rgba(59, 130, 246, 0.35)';
+                ctx.beginPath();
+                ctx.arc(-6, 0, 3.6, 0, Math.PI * 2);
+                ctx.fill();
+              }
+
+              ctx.fillStyle = '#1d4ed8';
+              ctx.beginPath();
+              ctx.moveTo(5.4, 0);
+              ctx.lineTo(-4.2, -3.3);
+              ctx.lineTo(-2.2, 0);
+              ctx.lineTo(-4.2, 3.3);
+              ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function drawCustomLines() {
+        if (cachedCustomLines.length === 0) return;
+        ctx.save();
+        ctx.strokeStyle = '#0d9488';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        for (const pts of cachedCustomLines) {
+          if (pts.length < 2) continue;
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+          ctx.stroke();
+
+          // Arrows along custom RK4 line
+          let acc = 35;
+          for (let i = 1; i < pts.length; i++) {
+            const dx = pts[i].x - pts[i - 1].x;
+            const dy = pts[i].y - pts[i - 1].y;
+            const len = Math.hypot(dx, dy);
+            acc += len;
+            if (acc >= 72) {
+              acc = 0;
+              const ang = Math.atan2(dy, dx);
+              ctx.save();
+              ctx.translate(pts[i].x, pts[i].y);
+              ctx.rotate(ang);
+              ctx.fillStyle = '#0f766e';
+              ctx.beginPath();
+              ctx.moveTo(5.2, 0);
+              ctx.lineTo(-4, -3.2);
+              ctx.lineTo(-2, 0);
+              ctx.lineTo(-4, 3.2);
+              ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+        }
+
+        for (const s of customSeeds) {
+          ctx.fillStyle = '#14b8a6';
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawSources() {
+        for (const s of sources) {
+          const isSel = s.id === selectedId;
+          ctx.save();
+          ctx.translate(s.x, s.y);
+
+          if (s.type === 'bar') {
+            ctx.rotate(s.angle);
+            const a = s.halfL;
+            const b = s.halfW;
+            const leftColor = s.polarity > 0 ? '#2563eb' : '#dc2626';
+            const rightColor = s.polarity > 0 ? '#dc2626' : '#2563eb';
+            const leftLabel = s.polarity > 0 ? 'S' : 'N';
+            const rightLabel = s.polarity > 0 ? 'N' : 'S';
+
+            ctx.shadowColor = 'rgba(15, 23, 42, 0.18)';
+            ctx.shadowBlur = 8;
+            ctx.shadowOffsetY = 2;
+
+            ctx.fillStyle = leftColor;
+            ctx.beginPath();
+            ctx.roundRect(-a, -b, a, 2 * b, [6, 0, 0, 6]);
+            ctx.fill();
+
+            ctx.fillStyle = rightColor;
+            ctx.beginPath();
+            ctx.roundRect(0, -b, a, 2 * b, [0, 6, 6, 0]);
+            ctx.fill();
+
+            ctx.shadowColor = 'transparent';
+            ctx.lineWidth = isSel ? 2.5 : 1.4;
+            ctx.strokeStyle = isSel ? '#0284c7' : 'rgba(15, 23, 42, 0.25)';
+            ctx.beginPath();
+            ctx.roundRect(-a, -b, 2 * a, 2 * b, 6);
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 14px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(leftLabel, -a * 0.55, 1);
+            ctx.fillText(rightLabel, a * 0.55, 1);
+
+            if (isSel) drawRotHandle(a + 26, 0, a, 0);
+
+          } else if (s.type === 'horseshoe') {
+            ctx.rotate(s.angle);
+            const { R_in, R_out, armW, yBend, yTip } = s;
+            const leftColor = s.polarity > 0 ? '#dc2626' : '#2563eb';
+            const rightColor = s.polarity > 0 ? '#2563eb' : '#dc2626';
+            const leftLabel = s.polarity > 0 ? 'N' : 'S';
+            const rightLabel = s.polarity > 0 ? 'S' : 'N';
+
+            ctx.shadowColor = 'rgba(15, 23, 42, 0.18)';
+            ctx.shadowBlur = 8;
+            ctx.shadowOffsetY = 2;
+
+            // Left Half
+            ctx.fillStyle = leftColor;
+            ctx.beginPath();
+            ctx.moveTo(-R_out, yTip);
+            ctx.lineTo(-R_in, yTip);
+            ctx.lineTo(-R_in, yBend);
+            ctx.arc(0, yBend, R_in, Math.PI, Math.PI / 2, true);
+            ctx.lineTo(0, yBend + R_out);
+            ctx.arc(0, yBend, R_out, Math.PI / 2, Math.PI, false);
+            ctx.closePath();
+            ctx.fill();
+
+            // Right Half
+            ctx.fillStyle = rightColor;
+            ctx.beginPath();
+            ctx.moveTo(R_in, yTip);
+            ctx.lineTo(R_out, yTip);
+            ctx.lineTo(R_out, yBend);
+            ctx.arc(0, yBend, R_out, 0, Math.PI / 2, false);
+            ctx.lineTo(0, yBend + R_in);
+            ctx.arc(0, yBend, R_in, Math.PI / 2, 0, true);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.shadowColor = 'transparent';
+            ctx.beginPath();
+            ctx.moveTo(-R_out, yTip);
+            ctx.lineTo(-R_in, yTip);
+            ctx.lineTo(-R_in, yBend);
+            ctx.arc(0, yBend, R_in, Math.PI, 0, true);
+            ctx.lineTo(R_in, yTip);
+            ctx.lineTo(R_out, yTip);
+            ctx.lineTo(R_out, yBend);
+            ctx.arc(0, yBend, R_out, 0, Math.PI, false);
+            ctx.closePath();
+            ctx.lineWidth = isSel ? 2.5 : 1.4;
+            ctx.strokeStyle = isSel ? '#0284c7' : 'rgba(15, 23, 42, 0.25)';
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 14px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(leftLabel, -(R_in + armW * 0.5), yTip + 18);
+            ctx.fillText(rightLabel, +(R_in + armW * 0.5), yTip + 18);
+
+            if (isSel) drawRotHandle(0, yTip - 26, 0, yTip);
+
+          } else if (s.type === 'solenoid') {
+            ctx.rotate(s.angle);
+            const a = s.halfL;
+            const b = s.halfW;
+            const N = 10;
+            const xStart = -a + 8;
+            const xEnd = a - 8;
+            const topOut = s.polarity > 0;
+
+            for (let j = 0; j < N; j++) {
+              const lx = xStart + (j / (N - 1)) * (xEnd - xStart);
+              drawCoilMarker(lx, -b, topOut);
+              drawCoilMarker(lx, +b, !topOut);
+            }
+
+            ctx.font = 'bold 12px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = topOut ? '#2563eb' : '#dc2626';
+            ctx.fillText(topOut ? 'S' : 'N', -a - 12, 0);
+            ctx.fillStyle = topOut ? '#dc2626' : '#2563eb';
+            ctx.fillText(topOut ? 'N' : 'S', a + 12, 0);
+
+            if (isSel) {
+              ctx.strokeStyle = '#0284c7';
+              ctx.lineWidth = 1.8;
+              ctx.setLineDash([4, 3]);
+              ctx.strokeRect(-a - 6, -b - 10, 2 * a + 12, 2 * b + 20);
+              ctx.setLineDash([]);
+              drawRotHandle(a + 28, 0, a + 6, 0);
+            }
+
+          } else if (s.type === 'wire') {
+            ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
+            ctx.shadowBlur = 7;
+
+            const grad = ctx.createRadialGradient(-3, -3, 2, 0, 0, 14);
+            grad.addColorStop(0, '#fbbf24');
+            grad.addColorStop(1, '#b45309');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(0, 0, 14, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.shadowColor = 'transparent';
+            ctx.lineWidth = isSel ? 2.6 : 1.6;
+            ctx.strokeStyle = isSel ? '#0284c7' : '#78350f';
+            ctx.stroke();
+
+            if (s.polarity > 0) {
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 2.3;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(-4.8, -4.8); ctx.lineTo(4.8, 4.8);
+              ctx.moveTo(4.8, -4.8); ctx.lineTo(-4.8, 4.8);
+              ctx.stroke();
+            }
+
+            ctx.fillStyle = '#1e293b';
+            ctx.font = '600 11px ui-monospace, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${s.polarity > 0 ? '⊙' : '⊗'} ${s.strength.toFixed(1)}×`, 0, 27);
+          }
+
+          ctx.restore();
+        }
+      }
+
+      function drawCoilMarker(x, y, isOut) {
+        ctx.fillStyle = isOut ? '#d97706' : '#b45309';
+        ctx.beginPath();
+        ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        if (isOut) {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(x, y, 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x - 2.6, y - 2.6); ctx.lineTo(x + 2.6, y + 2.6);
+          ctx.moveTo(x + 2.6, y - 2.6); ctx.lineTo(x - 2.6, y + 2.6);
+          ctx.stroke();
+        }
+      }
+
+      function drawRotHandle(hx, hy, ax, ay) {
+        ctx.save();
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay); ctx.lineTo(hx, hy);
+        ctx.stroke();
+
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.arc(hx, hy, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawNullPoints() {
+        if (!opts.nullPoints || cachedNullPoints.length === 0) return;
+        ctx.save();
+        for (const np of cachedNullPoints) {
+          ctx.strokeStyle = '#d97706';
+          ctx.lineWidth = 2.4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(np.x - 6, np.y - 6); ctx.lineTo(np.x + 6, np.y + 6);
+          ctx.moveTo(np.x + 6, np.y - 6); ctx.lineTo(np.x - 6, np.y + 6);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(np.x + 9, np.y - 11, 62, 18, 5);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#92400e';
+          ctx.font = 'bold 10px -apple-system, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('Null Point', np.x + 14, np.y - 2);
+        }
+        ctx.restore();
+      }
+
+      function drawCompass(dt) {
+        if (!opts.compass) return;
+        const b = getField(compass.x, compass.y);
+        const mag = Math.hypot(b.bx, b.by);
+        if (mag > 0.005) {
+          const target = Math.atan2(b.by, b.bx);
+          let diff = target - compass.angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          const k = 42 * Math.min(2.5, 0.6 + mag * 0.7);
+          const damp = 7.6;
+          const alpha = k * Math.sin(diff) - damp * compass.omega;
+          compass.omega += alpha * dt;
+          compass.angle += compass.omega * dt;
+        }
+
+        const r = compass.r;
+        ctx.save();
+        ctx.translate(compass.x, compass.y);
+
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.2)';
+        ctx.shadowBlur = 9;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = '#475569';
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.4)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 12; i++) {
+          const a = (i * Math.PI) / 6;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * (r - 5), Math.sin(a) * (r - 5));
+          ctx.lineTo(Math.cos(a) * (r - 2), Math.sin(a) * (r - 2));
+          ctx.stroke();
+        }
+
+        ctx.rotate(compass.angle);
+        // Red North tip
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(r - 5, 0); ctx.lineTo(0, -4.5); ctx.lineTo(0, 4.5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Blue South tail
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath();
+        ctx.moveTo(-(r - 5), 0); ctx.lineTo(0, -4.5); ctx.lineTo(0, 4.5);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawHallProbe() {
+        if (!opts.probe) return;
+        const b = getField(hallProbe.x, hallProbe.y);
+        const mag = Math.hypot(b.bx, b.by) * MT_SCALE;
+        const bxMT = b.bx * MT_SCALE;
+        const byMT = b.by * MT_SCALE;
+        const deg = (Math.atan2(-b.by, b.bx) * 180) / Math.PI;
+
+        ctx.save();
+        ctx.translate(hallProbe.x, hallProbe.y);
+
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 10, 0, Math.PI * 2);
+        ctx.moveTo(-14, 0); ctx.lineTo(14, 0);
+        ctx.moveTo(0, -14); ctx.lineTo(0, 14);
+        ctx.stroke();
+
+        const cw = 152, ch = 66;
+        const cx = 16, cy = -ch * 0.5;
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.14)';
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+        ctx.beginPath();
+        ctx.roundRect(cx, cy, cw, ch, 8);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.fillStyle = '#0284c7';
+        ctx.font = 'bold 10px -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('HALL PROBE (TESLAMETER)', cx + 8, cy + 14);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 12px ui-monospace, monospace';
+        ctx.fillText(`|B| = ${mag.toFixed(2)} mT`, cx + 8, cy + 31);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.fillText(`Bx:${bxMT.toFixed(1)}  By:${byMT.toFixed(1)} mT`, cx + 8, cy + 46);
+        ctx.fillText(`θ = ${deg.toFixed(1)}°`, cx + 8, cy + 59);
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 10. MAIN RENDER LOOP
+      // =========================================================================
+      function render(now) {
+        const dt = Math.min(0.05, (now - lastFrame) / 1000);
+        lastFrame = now;
+        if (opts.animateFlow) timeSec += dt;
+
+        if (fieldDirty) {
+          rebuildFlatSources();
+          computeContours();
+          recomputeCustomLines();
+          computeNullPoints();
+          updateHeatmap();
+          fieldDirty = false;
+        }
+
+        updateFilings(dt);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, W, H);
+
+        if (opts.heatmap) {
+          ctx.save();
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(heatCanvas, 0, 0, W, H);
+          ctx.restore();
+        }
+
+        drawLabGrid();
+        if (opts.filings) drawIronFilings();
+        if (opts.vectorGrid) drawVectorGrid();
+        drawSolenoidBackCoils();
+        drawFieldLines();
+        drawCustomLines();
+        drawSources();
+        drawNullPoints();
+        drawCompass(dt);
+        drawHallProbe();
+
+        requestAnimationFrame(render);
+      }
+
+      // =========================================================================
+      // 11. INTERACTION (MOUSE & TOUCH)
+      // =========================================================================
+      function getPointerPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: cx - rect.left, y: cy - rect.top };
+      }
+
+      function getRotHandlePos(s) {
+        if (s.type === 'wire') return null;
+        const cos = Math.cos(s.angle);
+        const sin = Math.sin(s.angle);
+        let lx = 0, ly = 0;
+        if (s.type === 'horseshoe') { lx = 0; ly = s.yTip - 26; }
+        else if (s.type === 'solenoid') { lx = s.halfL + 28; ly = 0; }
+        else { lx = s.halfL + 26; ly = 0; }
+        return { x: s.x + lx * cos - ly * sin, y: s.y + lx * sin + ly * cos };
+      }
+
+      function hitTestSource(x, y) {
+        for (let i = sources.length - 1; i >= 0; i--) {
+          const s = sources[i];
+          if (s.type === 'wire') {
+            if (Math.hypot(x - s.x, y - s.y) <= 20) return s;
+            continue;
+          }
+          const dx = x - s.x;
+          const dy = y - s.y;
+          const cos = Math.cos(s.angle);
+          const sin = Math.sin(s.angle);
+          const lx = dx * cos + dy * sin;
+          const ly = -dx * sin + dy * cos;
+
+          if (s.type === 'bar' || s.type === 'solenoid') {
+            if (Math.abs(lx) <= s.halfL + 6 && Math.abs(ly) <= s.halfW + 6) return s;
+          } else if (s.type === 'horseshoe') {
+            if (ly >= s.yTip - 6 && ly <= s.yBend + s.R_out + 6 && Math.abs(lx) <= s.R_out + 6) return s;
+          }
+        }
+        return null;
+      }
+
+      function updateStatusReadout(x, y) {
+        const b = getField(x, y);
+        const mag = Math.hypot(b.bx, b.by) * MT_SCALE;
+        const deg = (Math.atan2(-b.by, b.bx) * 180) / Math.PI;
+        document.getElementById('statB').textContent = `${mag.toFixed(2)} mT`;
+        document.getElementById('statAngle').textContent = `${deg.toFixed(1)}°`;
+      }
+
+      function onDown(e) {
+        const p = getPointerPos(e);
+        pointer.down = true;
+        pointer.x = p.x;
+        pointer.y = p.y;
+        pointer.shift = !!e.shiftKey;
+        pointer.dragType = null;
+        pointer.dragTarget = null;
+
+        if (opts.traceMode) {
+          customSeeds.push({ x: p.x, y: p.y });
+          document.getElementById('traceCount').textContent = customSeeds.length;
+          recomputeCustomLines();
+          return;
+        }
+
+        if (selectedId !== null) {
+          const sel = sources.find(s => s.id === selectedId);
+          const rh = sel ? getRotHandlePos(sel) : null;
+          if (rh && Math.hypot(p.x - rh.x, p.y - rh.y) <= 16) {
+            pointer.dragType = 'rotate';
+            pointer.dragTarget = sel;
+            isInteracting = true;
+            return;
+          }
+        }
+
+        if (opts.probe && Math.hypot(p.x - hallProbe.x, p.y - hallProbe.y) <= 20) {
+          pointer.dragType = 'probe';
+          pointer.offX = hallProbe.x - p.x;
+          pointer.offY = hallProbe.y - p.y;
+          return;
+        }
+
+        if (opts.compass && Math.hypot(p.x - compass.x, p.y - compass.y) <= compass.r + 6) {
+          pointer.dragType = 'compass';
+          pointer.offX = compass.x - p.x;
+          pointer.offY = compass.y - p.y;
+          return;
+        }
+
+        const hit = hitTestSource(p.x, p.y);
+        if (hit) {
+          selectedId = hit.id;
+          pointer.dragType = 'source';
+          pointer.dragTarget = hit;
+          pointer.offX = hit.x - p.x;
+          pointer.offY = hit.y - p.y;
+          isInteracting = true;
+          updateInspector();
+        } else {
+          selectedId = null;
+          updateInspector();
+        }
+      }
+
+      function onMove(e) {
+        const p = getPointerPos(e);
+        pointer.x = p.x;
+        pointer.y = p.y;
+        pointer.shift = !!e.shiftKey;
+        updateStatusReadout(p.x, p.y);
+
+        if (!pointer.down) {
+          let cur = opts.traceMode ? 'crosshair' : 'default';
+          if (!opts.traceMode) {
+            if (selectedId !== null) {
+              const sel = sources.find(s => s.id === selectedId);
+              const rh = sel ? getRotHandlePos(sel) : null;
+              if (rh && Math.hypot(p.x - rh.x, p.y - rh.y) <= 16) cur = 'grab';
+            }
+            if (cur === 'default') {
+              if ((opts.compass && Math.hypot(p.x - compass.x, p.y - compass.y) <= compass.r + 6) ||
+                  (opts.probe && Math.hypot(p.x - hallProbe.x, p.y - hallProbe.y) <= 20) ||
+                  hitTestSource(p.x, p.y)) {
+                cur = 'grab';
+              }
+            }
+          }
+          canvas.style.cursor = cur;
+          return;
+        }
+
+        canvas.style.cursor = 'grabbing';
+
+        if (pointer.dragType === 'compass') {
+          compass.x = p.x + pointer.offX;
+          compass.y = p.y + pointer.offY;
+        } else if (pointer.dragType === 'probe') {
+          hallProbe.x = p.x + pointer.offX;
+          hallProbe.y = p.y + pointer.offY;
+        } else if (pointer.dragType === 'source' && pointer.dragTarget) {
+          pointer.dragTarget.x = p.x + pointer.offX;
+          pointer.dragTarget.y = p.y + pointer.offY;
+          markDirty();
+        } else if (pointer.dragType === 'rotate' && pointer.dragTarget) {
+          const s = pointer.dragTarget;
+          let ang = Math.atan2(p.y - s.y, p.x - s.x);
+          if (s.type === 'horseshoe') ang += Math.PI * 0.5;
+          if (pointer.shift) {
+            const snap = (15 * Math.PI) / 180;
+            ang = Math.round(ang / snap) * snap;
+          }
+          s.angle = ang;
+          updateInspector();
+          markDirty();
+        }
+      }
+
+      function onUp() {
+        const wasInteracting = isInteracting;
+        pointer.down = false;
+        pointer.dragType = null;
+        pointer.dragTarget = null;
+        isInteracting = false;
+        canvas.style.cursor = opts.traceMode ? 'crosshair' : 'default';
+        if (wasInteracting) {
+          markDirty();
+        }
+      }
+
+      canvas.addEventListener('mousedown', onDown);
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      canvas.addEventListener('touchstart', e => { e.preventDefault(); onDown(e); }, { passive: false });
+      canvas.addEventListener('touchmove', e => { e.preventDefault(); onMove(e); }, { passive: false });
+      window.addEventListener('touchend', onUp);
+
+      // =========================================================================
+      // 12. UI BINDINGS
+      // =========================================================================
+      function updateInspector() {
+        const card = document.getElementById('inspectorCard');
+        const sel = sources.find(s => s.id === selectedId);
+        if (!sel) {
+          card.classList.add('hidden');
+          return;
+        }
+        card.classList.remove('hidden');
+
+        const titles = { bar: 'Bar Magnet', horseshoe: 'Horseshoe Magnet', solenoid: 'Solenoid', wire: 'Straight Wire' };
+        document.getElementById('selTitle').textContent = titles[sel.type] || 'Object';
+
+        document.getElementById('selStrengthSlider').value = sel.strength;
+        document.getElementById('selStrengthLabel').textContent = sel.type === 'wire' ? 'Current Strength' : 'Magnet Strength';
+        document.getElementById('selStrengthVal').textContent = `${sel.strength.toFixed(1)}×`;
+
+        const angGroup = document.getElementById('selAngleGroup');
+        if (sel.type === 'wire') {
+          angGroup.style.display = 'none';
+        } else {
+          angGroup.style.display = 'flex';
+          let deg = Math.round(((sel.angle * 180) / Math.PI) % 360);
+          if (deg < 0) deg += 360;
+          document.getElementById('selAngleSlider').value = deg;
+          document.getElementById('selAngleVal').textContent = `${deg}°`;
+        }
+      }
+
+      function syncUI() {
+        document.querySelectorAll('.preset-chip').forEach(b => {
+          b.classList.toggle('active', b.dataset.preset === currentPreset);
+        });
+        document.getElementById('chkFieldLines').checked = opts.fieldLines;
+        document.getElementById('sliderDensity').value = opts.density;
+        document.getElementById('densityVal').textContent = opts.density;
+        document.getElementById('statFlux').textContent = (140 / opts.density).toFixed(1);
+        document.getElementById('statObjs').textContent = sources.length;
+        document.getElementById('chkArrows').checked = opts.arrows;
+        document.getElementById('chkAnimateFlow').checked = opts.animateFlow;
+        document.getElementById('chkFilings').checked = opts.filings;
+        document.getElementById('btnShakeFilings').classList.toggle('btn-soft-active', opts.filings);
+        document.getElementById('chkVectorGrid').checked = opts.vectorGrid;
+        document.getElementById('chkHeatmap').checked = opts.heatmap;
+        document.getElementById('chkNullPoints').checked = opts.nullPoints;
+        document.getElementById('chkCompass').checked = opts.compass;
+        document.getElementById('chkProbe').checked = opts.probe;
+        document.getElementById('traceCount').textContent = customSeeds.length;
+        updateInspector();
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+      }
+
+      document.getElementById('btnToggleSidebar').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.toggle('collapsed');
+        setTimeout(resizeCanvas, 210);
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => loadPreset(currentPreset));
+
+      document.querySelectorAll('.preset-chip').forEach(btn => {
+        btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+      });
+
+      document.querySelectorAll('.spawn-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const t = btn.dataset.spawn;
+          const ox = W * 0.5 + (Math.random() - 0.5) * 70;
+          const oy = H * 0.5 + (Math.random() - 0.5) * 70;
+          let obj;
+          if (t === 'bar') obj = createBar(ox, oy, 0, 1.0, 1);
+          else if (t === 'horseshoe') obj = createHorseshoe(ox, oy, 0, 1.0, 1);
+          else if (t === 'solenoid') obj = createSolenoid(ox, oy, 0, 1.0, 1);
+          else if (t === 'wireOut') obj = createWire(ox, oy, 1, 1.0);
+          else if (t === 'wireIn') obj = createWire(ox, oy, -1, 1.0);
+          if (obj) {
+            sources.push(obj);
+            selectedId = obj.id;
+            syncUI();
+            markDirty();
+          }
+        });
+      });
+
+      document.getElementById('btnClearAll').addEventListener('click', () => {
+        sources = [];
+        customSeeds = [];
+        cachedCustomLines = [];
+        selectedId = null;
+        setExtField(false, 'right', 0.35);
+        syncUI();
+        markDirty();
+        showToast('Cleared all objects');
+      });
+
+      document.getElementById('btnDeselect').addEventListener('click', () => {
+        selectedId = null;
+        updateInspector();
+      });
+
+      document.getElementById('selStrengthSlider').addEventListener('input', e => {
+        const sel = sources.find(s => s.id === selectedId);
+        if (!sel) return;
+        sel.strength = parseFloat(e.target.value);
+        document.getElementById('selStrengthVal').textContent = `${sel.strength.toFixed(1)}×`;
+        markDirty();
+      });
+
+      document.getElementById('selAngleSlider').addEventListener('input', e => {
+        const sel = sources.find(s => s.id === selectedId);
+        if (!sel || sel.type === 'wire') return;
+        const deg = parseFloat(e.target.value);
+        sel.angle = (deg * Math.PI) / 180;
+        document.getElementById('selAngleVal').textContent = `${deg}°`;
+        markDirty();
+      });
+
+      function flipSelected() {
+        const sel = sources.find(s => s.id === selectedId);
+        if (!sel) return;
+        sel.polarity = -sel.polarity;
+        updateInspector();
+        markDirty();
+      }
+
+      function deleteSelected() {
+        if (selectedId === null) return;
+        sources = sources.filter(s => s.id !== selectedId);
+        selectedId = null;
+        syncUI();
+        markDirty();
+      }
+
+      document.getElementById('btnSelFlip').addEventListener('click', flipSelected);
+      document.getElementById('btnSelDel').addEventListener('click', deleteSelected);
+
+      document.getElementById('chkExtField').addEventListener('change', e => {
+        setExtField(e.target.checked, extField.dir, extField.strength);
+        markDirty();
+      });
+
+      document.querySelectorAll('#extFieldPills .dir-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setExtField(true, btn.dataset.ext, extField.strength);
+          markDirty();
+        });
+      });
+
+      document.getElementById('extStrengthSlider').addEventListener('input', e => {
+        setExtField(true, extField.dir, parseFloat(e.target.value));
+        markDirty();
+      });
+
+      document.getElementById('chkFieldLines').addEventListener('change', e => {
+        opts.fieldLines = e.target.checked;
+        markDirty();
+      });
+
+      document.getElementById('sliderDensity').addEventListener('input', e => {
+        opts.density = parseInt(e.target.value, 10);
+        document.getElementById('densityVal').textContent = opts.density;
+        document.getElementById('statFlux').textContent = (140 / opts.density).toFixed(1);
+        markDirty();
+      });
+
+      document.getElementById('chkArrows').addEventListener('change', e => { opts.arrows = e.target.checked; });
+      document.getElementById('chkAnimateFlow').addEventListener('change', e => { opts.animateFlow = e.target.checked; });
+
+      document.getElementById('chkFilings').addEventListener('change', e => {
+        opts.filings = e.target.checked;
+        document.getElementById('btnShakeFilings').classList.toggle('btn-soft-active', opts.filings);
+        if (opts.filings) {
+          rebuildFlatSources();
+          populateFilings(false);
+        }
+      });
+
+      document.getElementById('btnShakeFilings').addEventListener('click', () => {
+        opts.filings = true;
+        document.getElementById('chkFilings').checked = true;
+        document.getElementById('btnShakeFilings').classList.add('btn-soft-active');
+        rebuildFlatSources();
+        populateFilings(true);
+        showToast('Shook & settling iron filings');
+      });
+
+      document.getElementById('chkVectorGrid').addEventListener('change', e => { opts.vectorGrid = e.target.checked; });
+      document.getElementById('chkHeatmap').addEventListener('change', e => { opts.heatmap = e.target.checked; markDirty(); });
+      document.getElementById('chkNullPoints').addEventListener('change', e => { opts.nullPoints = e.target.checked; markDirty(); });
+      document.getElementById('chkCompass').addEventListener('change', e => { opts.compass = e.target.checked; });
+      document.getElementById('chkProbe').addEventListener('change', e => { opts.probe = e.target.checked; });
+
+      document.getElementById('btnTraceMode').addEventListener('click', () => {
+        opts.traceMode = !opts.traceMode;
+        document.getElementById('btnTraceMode').classList.toggle('active', opts.traceMode);
+        document.getElementById('traceBanner').classList.toggle('show', opts.traceMode);
+        canvas.style.cursor = opts.traceMode ? 'crosshair' : 'default';
+      });
+
+      document.getElementById('btnClearTraces').addEventListener('click', () => {
+        customSeeds = [];
+        cachedCustomLines = [];
+        document.getElementById('traceCount').textContent = '0';
+      });
+
+      window.addEventListener('keydown', e => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+        if (e.key === 'Delete' || e.key === 'Backspace') deleteSelected();
+        else if (e.key === 'f' || e.key === 'F') flipSelected();
+        else if (e.key === 'Escape' && opts.traceMode) document.getElementById('btnTraceMode').click();
+      });
+
+      // =========================================================================
+      // 13. RESIZE & BOOTSTRAP
+      // =========================================================================
+      function resizeCanvas() {
+        const rect = canvasWrap.getBoundingClientRect();
+        const oldW = W, oldH = H;
+        W = Math.max(300, rect.width);
+        H = Math.max(300, rect.height);
+        dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Keep objects centered if viewport resizes
+        if (sources.length > 0 && oldW > 0 && oldH > 0) {
+          const dx = (W - oldW) * 0.5;
+          const dy = (H - oldH) * 0.5;
+          for (const s of sources) { s.x += dx; s.y += dy; }
+          compass.x += dx; compass.y += dy;
+          hallProbe.x += dx; hallProbe.y += dy;
+        }
+
+        if (opts.filings) populateFilings(false);
+        markDirty();
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+
+      window.onload = () => {
+        resizeCanvas();
+        loadPreset('attracting');
+        requestAnimationFrame(render);
+      };
+    })();
+  </script>
+</body>
+</html>
