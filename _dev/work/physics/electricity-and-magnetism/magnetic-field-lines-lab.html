@@ -504,6 +504,9 @@
       background: var(--border);
     }
 
+    /* Keep bottom-left status bar clear of PhySim's floating Home button on desktop */
+    body:has(.physim-home) .status-bar { left: 112px; }
+
     @media (max-width: 960px) {
       .brand-sub { display: none; }
       .sidebar {
@@ -517,6 +520,68 @@
         margin-right: 0;
         transform: translateX(100%);
       }
+    }
+
+    /* PHONE / NARROW-SCREEN LAYOUT (≤ 900 px) */
+    @media (max-width: 900px) {
+      html, body { height: auto !important; overflow: auto !important; }
+      .app { height: auto !important; }
+      .header {
+        flex-wrap: wrap;
+        padding: 8px 10px;
+        gap: 6px 8px;
+      }
+      .brand { order: 0; }
+      .header-actions { order: 1; }
+      #btnToggleSidebar { display: none; }
+      .preset-bar {
+        order: 2;
+        flex-basis: 100%;
+        width: 100%;
+        padding: 2px 0 3px;
+      }
+      .workspace {
+        flex: none;
+        flex-direction: column;
+        overflow: visible;
+      }
+      .canvas-wrap {
+        flex: none;
+        width: 100%;
+        height: 450px;
+      }
+      #simCanvas { touch-action: pan-y; }
+      .status-bar,
+      body:has(.physim-home) .status-bar {
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+        max-width: none;
+        padding: 5px 9px;
+        gap: 6px 8px;
+        font-size: 11px;
+        justify-content: center;
+      }
+      .sidebar {
+        position: static !important;
+        width: 100% !important;
+        max-width: none !important;
+        border-left: 0;
+        border-top: 1px solid var(--border);
+        box-shadow: none;
+        transform: none !important;
+        margin-right: 0 !important;
+      }
+      .sidebar-scroll {
+        overflow: visible;
+        padding: 14px 14px 72px;
+      }
+      .btn { padding: 8px 10px; }
+      .preset-chip { padding: 6px 10px; }
+      input[type="range"] { min-height: 0; height: 6px; margin: 10px 0; }
+      input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; }
+      input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; }
+      input[type="checkbox"] { width: 18px; height: 18px; }
     }
   </style>
 </head>
@@ -1583,18 +1648,19 @@
 
         const cx = W * 0.5;
         const cy = H * 0.5;
+        const k = Math.min(1, (W - 40) / 380);
 
         switch (name) {
           case 'bar':
             sources.push(createBar(cx, cy, 0, 1.0, 1));
             break;
           case 'attracting':
-            sources.push(createBar(cx - 115, cy, 0, 1.0, 1));
-            sources.push(createBar(cx + 115, cy, 0, 1.0, 1));
+            sources.push(createBar(cx - 115 * k, cy, 0, 1.0, 1));
+            sources.push(createBar(cx + 115 * k, cy, 0, 1.0, 1));
             break;
           case 'repelling':
-            sources.push(createBar(cx - 115, cy, 0, 1.0, 1));
-            sources.push(createBar(cx + 115, cy, Math.PI, 1.0, 1));
+            sources.push(createBar(cx - 115 * k, cy, 0, 1.0, 1));
+            sources.push(createBar(cx + 115 * k, cy, Math.PI, 1.0, 1));
             opts.nullPoints = true;
             break;
           case 'horseshoe':
@@ -1604,13 +1670,13 @@
             sources.push(createWire(cx, cy, 1, 1.0));
             break;
           case 'parallelSame':
-            sources.push(createWire(cx - 90, cy, 1, 1.0));
-            sources.push(createWire(cx + 90, cy, 1, 1.0));
+            sources.push(createWire(cx - 90 * k, cy, 1, 1.0));
+            sources.push(createWire(cx + 90 * k, cy, 1, 1.0));
             opts.nullPoints = true;
             break;
           case 'parallelOpp':
-            sources.push(createWire(cx - 90, cy, 1, 1.0));
-            sources.push(createWire(cx + 90, cy, -1, 1.0));
+            sources.push(createWire(cx - 90 * k, cy, 1, 1.0));
+            sources.push(createWire(cx + 90 * k, cy, -1, 1.0));
             break;
           case 'solenoid':
             sources.push(createSolenoid(cx, cy, 0, 1.0, 1));
@@ -1623,13 +1689,13 @@
         }
 
         if (!compass.initialized) {
-          compass.x = cx + 170;
-          compass.y = cy - 120;
+          compass.x = W < 500 ? Math.min(W - 34, cx + Math.round(135 * k)) : cx + 170;
+          compass.y = W < 500 ? Math.max(46, cy - 135) : cy - 120;
           compass.initialized = true;
         }
         if (!hallProbe.initialized) {
-          hallProbe.x = cx - 170;
-          hallProbe.y = cy - 120;
+          hallProbe.x = W < 500 ? Math.max(24, cx - Math.round(150 * k)) : cx - 170;
+          hallProbe.y = W < 500 ? Math.max(46, cy - 135) : cy - 120;
           hallProbe.initialized = true;
         }
 
@@ -2211,7 +2277,8 @@
         ctx.stroke();
 
         const cw = 152, ch = 66;
-        const cx = 16, cy = -ch * 0.5;
+        const cx = (hallProbe.x + 16 + cw > W - 8) ? (-16 - cw) : 16;
+        const cy = -ch * 0.5;
         ctx.shadowColor = 'rgba(15, 23, 42, 0.14)';
         ctx.shadowBlur = 10;
         ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
@@ -2305,11 +2372,20 @@
         return { x: s.x + lx * cos - ly * sin, y: s.y + lx * sin + ly * cos };
       }
 
+      const isCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      const touchPad = isCoarsePointer ? 12 : 0;
+      if (isCoarsePointer) {
+        const tb = document.querySelector('#traceBanner span');
+        if (tb) tb.textContent = '📍 Custom Line Tracer: Tap anywhere on canvas to pin an exact RK4 field line';
+        const angLbl = document.querySelector('#selAngleGroup .slider-label span:first-child');
+        if (angLbl) angLbl.textContent = 'Angle';
+      }
+
       function hitTestSource(x, y) {
         for (let i = sources.length - 1; i >= 0; i--) {
           const s = sources[i];
           if (s.type === 'wire') {
-            if (Math.hypot(x - s.x, y - s.y) <= 20) return s;
+            if (Math.hypot(x - s.x, y - s.y) <= 20 + touchPad) return s;
             continue;
           }
           const dx = x - s.x;
@@ -2320,9 +2396,9 @@
           const ly = -dx * sin + dy * cos;
 
           if (s.type === 'bar' || s.type === 'solenoid') {
-            if (Math.abs(lx) <= s.halfL + 6 && Math.abs(ly) <= s.halfW + 6) return s;
+            if (Math.abs(lx) <= s.halfL + 6 + touchPad && Math.abs(ly) <= s.halfW + 6 + touchPad) return s;
           } else if (s.type === 'horseshoe') {
-            if (ly >= s.yTip - 6 && ly <= s.yBend + s.R_out + 6 && Math.abs(lx) <= s.R_out + 6) return s;
+            if (ly >= s.yTip - 6 - touchPad && ly <= s.yBend + s.R_out + 6 + touchPad && Math.abs(lx) <= s.R_out + 6 + touchPad) return s;
           }
         }
         return null;
@@ -2349,32 +2425,32 @@
           customSeeds.push({ x: p.x, y: p.y });
           document.getElementById('traceCount').textContent = customSeeds.length;
           recomputeCustomLines();
-          return;
+          return true;
         }
 
         if (selectedId !== null) {
           const sel = sources.find(s => s.id === selectedId);
           const rh = sel ? getRotHandlePos(sel) : null;
-          if (rh && Math.hypot(p.x - rh.x, p.y - rh.y) <= 16) {
+          if (rh && Math.hypot(p.x - rh.x, p.y - rh.y) <= 16 + touchPad) {
             pointer.dragType = 'rotate';
             pointer.dragTarget = sel;
             isInteracting = true;
-            return;
+            return true;
           }
         }
 
-        if (opts.probe && Math.hypot(p.x - hallProbe.x, p.y - hallProbe.y) <= 20) {
+        if (opts.probe && Math.hypot(p.x - hallProbe.x, p.y - hallProbe.y) <= 20 + touchPad) {
           pointer.dragType = 'probe';
           pointer.offX = hallProbe.x - p.x;
           pointer.offY = hallProbe.y - p.y;
-          return;
+          return true;
         }
 
-        if (opts.compass && Math.hypot(p.x - compass.x, p.y - compass.y) <= compass.r + 6) {
+        if (opts.compass && Math.hypot(p.x - compass.x, p.y - compass.y) <= compass.r + 6 + touchPad) {
           pointer.dragType = 'compass';
           pointer.offX = compass.x - p.x;
           pointer.offY = compass.y - p.y;
-          return;
+          return true;
         }
 
         const hit = hitTestSource(p.x, p.y);
@@ -2386,9 +2462,11 @@
           pointer.offY = hit.y - p.y;
           isInteracting = true;
           updateInspector();
+          return true;
         } else {
           selectedId = null;
           updateInspector();
+          return false;
         }
       }
 
@@ -2460,8 +2538,17 @@
       canvas.addEventListener('mousedown', onDown);
       window.addEventListener('mousemove', onMove);
       window.addEventListener('mouseup', onUp);
-      canvas.addEventListener('touchstart', e => { e.preventDefault(); onDown(e); }, { passive: false });
-      canvas.addEventListener('touchmove', e => { e.preventDefault(); onMove(e); }, { passive: false });
+      canvas.addEventListener('touchstart', e => {
+        if (e.touches.length !== 1) return;
+        const grabbed = onDown(e);
+        if (grabbed) e.preventDefault();
+        else pointer.down = false;
+      }, { passive: false });
+      canvas.addEventListener('touchmove', e => {
+        if (!pointer.down || !pointer.dragType || e.touches.length !== 1) return;
+        e.preventDefault();
+        onMove(e);
+      }, { passive: false });
       window.addEventListener('touchend', onUp);
 
       // =========================================================================
