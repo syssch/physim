@@ -69,17 +69,17 @@ HOME_EXTRA = """<link rel="stylesheet" href="assets/vendor/fonts/fonts.css">
     --muted: #475569;
   }
   body { background: #f8fafc; color: var(--ink); }
-  html { scroll-padding-top: 76px; }
+  html { scroll-padding-top: 126px; }
   .nowrap { white-space: nowrap; }
   .skip-link {
-    position: absolute; left: 12px; top: -60px; z-index: 100;
+    position: absolute; left: 12px; top: -60px; z-index: 101;
     padding: 10px 16px; border-radius: 10px; background: var(--gold);
     color: var(--navy-950); font-weight: 700; text-decoration: none;
     transition: top .15s ease;
   }
-  .skip-link:focus { top: 12px; }
+  .skip-link:focus { top: 64px; }
 
-  /* Hero + shared platform bar */
+  /* Hero */
   .hero {
     position: relative; overflow: hidden; color: #fff;
     background: linear-gradient(135deg, var(--navy-950) 0%, var(--navy-900) 52%, var(--navy-800) 100%);
@@ -87,33 +87,6 @@ HOME_EXTRA = """<link rel="stylesheet" href="assets/vendor/fonts/fonts.css">
   .hero-ornament {
     position: absolute; right: -90px; top: -40px; width: 560px; height: 560px;
     opacity: .55; pointer-events: none;
-  }
-  .platform-bar {
-    position: relative; z-index: 2;
-    border-bottom: 1px solid rgba(255, 255, 255, .12);
-    background: rgba(10, 25, 54, .45);
-    backdrop-filter: blur(8px);
-  }
-  .platform-inner {
-    max-width: 1152px; margin: 0 auto; padding: 10px 24px;
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  }
-  .platform-brand {
-    display: flex; align-items: center; gap: 9px;
-    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-weight: 800;
-    font-size: 15px; letter-spacing: -.01em; color: #fff; text-decoration: none; white-space: nowrap;
-  }
-  .platform-brand img { width: 28px; height: 28px; }
-  .platform-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-  .platform-link {
-    display: inline-block; padding: 6px 12px; border-radius: 999px;
-    font-size: 13px; font-weight: 600; color: #cbd5e1; text-decoration: none;
-    transition: background .15s ease, color .15s ease;
-  }
-  .platform-link:hover, .platform-link:focus-visible { background: rgba(255, 255, 255, .12); color: #fff; }
-  .platform-link[aria-current="page"] {
-    background: var(--blue-600); color: #fff;
-    box-shadow: 0 2px 10px rgba(37, 99, 235, .45);
   }
   .hero-inner {
     position: relative; z-index: 1;
@@ -171,7 +144,7 @@ HOME_EXTRA = """<link rel="stylesheet" href="assets/vendor/fonts/fonts.css">
 
   /* Sticky topic chips */
   .chips-nav {
-    position: sticky; top: 0; z-index: 20;
+    position: sticky; top: 52px; z-index: 20;
     background: rgba(10, 25, 54, .96); backdrop-filter: blur(10px);
     border-top: 1px solid rgba(255, 255, 255, .08);
     border-bottom: 1px solid rgba(96, 165, 250, .25);
@@ -211,14 +184,92 @@ HOME_EXTRA = """<link rel="stylesheet" href="assets/vendor/fonts/fonts.css">
 
   a:focus-visible, input:focus-visible { outline-offset: 2px; }
   @media (max-width: 640px) {
-    .platform-inner { flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 16px; }
-    .platform-links { gap: 2px; }
-    .platform-link { padding: 5px 10px; font-size: 12px; }
     .hero-inner { padding: 32px 16px 30px; }
     .hero-ornament { width: 360px; height: 360px; right: -130px; top: 40px; }
     .chips { padding: 10px 16px; }
     .footer-inner { padding: 22px 16px; }
   }
+
+/* ---------- Canonical SYSS Physics top bar (identical on all five sites) ---------- */
+.syss-bar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: #0b1b3a;
+  border-bottom: 1px solid rgba(147, 197, 253, 0.24);
+  color: #ffffff;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+.syss-bar-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  min-height: 52px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+}
+.syss-bar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.syss-bar-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.22);
+  flex-shrink: 0;
+}
+.syss-bar-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.syss-bar-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.syss-bar-link:hover,
+.syss-bar-link:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  outline: none;
+}
+.syss-bar-link.is-active {
+  background: rgba(251, 191, 36, 0.16);
+  border-color: rgba(251, 191, 36, 0.5);
+  color: #fde68a;
+}
+@media (max-width: 640px) {
+  .syss-bar-inner { padding: 8px 14px; gap: 6px; }
+  .syss-bar-links { width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .syss-bar-links::-webkit-scrollbar { display: none; }
+  .syss-bar-link { padding: 5px 10px; font-size: 12.5px; }
+}
+@media print {
+  .syss-bar { display: none; }
+}
 </style>
 """
 
@@ -249,6 +300,20 @@ def home():
         body.append('  </section>')
 
     page = head('PhySim · Physics Simulations', '', HOME_EXTRA) + f"""<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <div class="syss-bar">
+    <div class="syss-bar-inner">
+      <a class="syss-bar-brand" href="https://syssch.github.io/">
+        <span class="syss-bar-dot" aria-hidden="true"></span>SYSS Physics
+      </a>
+      <nav class="syss-bar-links" aria-label="SYSS Physics platforms">
+        <a class="syss-bar-link" href="https://syssch.github.io/">Home</a>
+        <a class="syss-bar-link" href="https://syssch.github.io/physics/">Physics Practice</a>
+        <a class="syss-bar-link is-active" aria-current="page" href="https://syssch.github.io/physim/">PhySim</a>
+        <a class="syss-bar-link" href="https://syssch.github.io/phyo/">PhO</a>
+        <a class="syss-bar-link" href="https://syssch.github.io/ioaa/">IOAA</a>
+      </nav>
+    </div>
+  </div>
 <a class="skip-link" href="#sites">Skip to simulations</a>
 <header class="hero">
   <svg class="hero-ornament" viewBox="0 0 560 560" fill="none" aria-hidden="true">
@@ -260,18 +325,6 @@ def home():
     <circle cx="453" cy="155" r="5" fill="#FFFFFF"/>
     <circle cx="128" cy="390" r="3.5" fill="#FBBF24"/>
   </svg>
-  <div class="platform-bar">
-    <div class="platform-inner">
-      <a class="platform-brand" href="https://syssch.github.io/"><img src="favicon.svg" alt="" width="28" height="28">SYSS Physics</a>
-      <nav class="platform-links" aria-label="SYSS Physics platforms">
-        <a class="platform-link" href="https://syssch.github.io/">Home</a>
-        <a class="platform-link" href="https://syssch.github.io/physics/">Physics Practice</a>
-        <a class="platform-link" href="https://syssch.github.io/physim/" aria-current="page">PhySim</a>
-        <a class="platform-link" href="https://syssch.github.io/phyo/">PhO</a>
-        <a class="platform-link" href="https://syssch.github.io/ioaa/">IOAA</a>
-      </nav>
-    </div>
-  </div>
   <div class="hero-inner">
     <p class="hero-eyebrow">Sing Yin Secondary School · <span class="nowrap">張仕 Mr. Cheung Shi</span></p>
     <h1 class="hero-title">PhySim <span>Physics Simulations</span></h1>
