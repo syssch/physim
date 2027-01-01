@@ -55,7 +55,8 @@ def card(sec, topic, slug, title):
       </a>"""
 
 
-HOME_EXTRA = """<link rel="stylesheet" href="assets/vendor/fonts/fonts.css">
+HOME_EXTRA = """  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/vendor/fonts/fonts.css">
 <meta name="theme-color" content="#0f2147">
 <style>
   :root {
@@ -127,6 +128,7 @@ HOME_EXTRA = """<link rel="stylesheet" href="assets/vendor/fonts/fonts.css">
     max-width: 1152px; margin: 0 auto; padding: 26px 24px;
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
   }
+  .site-footer { font-size: 13px; }
   .footer-credit { font-size: 13px; }
   .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
   .footer-links a {
