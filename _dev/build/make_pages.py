@@ -309,7 +309,7 @@ def home():
       </a>
       <nav class="syss-bar-links" aria-label="SYSS Physics platforms">
         <a class="syss-bar-link" href="https://syssch.github.io/">Home</a>
-        <a class="syss-bar-link" href="https://syssch.github.io/physics/">Physics Practice</a>
+        <a class="syss-bar-link" href="https://syssch.github.io/physics/">DSE Practice</a>
         <a class="syss-bar-link is-active" aria-current="page" href="https://syssch.github.io/physim/">PhySim</a>
         <a class="syss-bar-link" href="https://syssch.github.io/phyo/">PhO</a>
         <a class="syss-bar-link" href="https://syssch.github.io/ioaa/">IOAA</a>
@@ -359,7 +359,7 @@ def home():
     <p class="footer-credit">SYSS Physics · Sing Yin Secondary School · 張仕 Mr. Cheung Shi</p>
     <nav class="footer-links" aria-label="Other SYSS Physics platforms">
       <a href="https://syssch.github.io/">Home</a>
-      <a href="https://syssch.github.io/physics/">Physics Practice</a>
+      <a href="https://syssch.github.io/physics/">DSE Practice</a>
       <a href="https://syssch.github.io/phyo/">PhO</a>
       <a href="https://syssch.github.io/ioaa/">IOAA</a>
     </nav>
