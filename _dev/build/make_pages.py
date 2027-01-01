@@ -455,7 +455,7 @@ def home():
     </div>
     <div class="header-body">
       <div class="header-copy">
-        <p class="hero-eyebrow">Sing Yin Secondary School · <span class="nowrap">張仕 Mr. Cheung Shi</span></p>
+        <p class="hero-eyebrow">Sing Yin Secondary School</p>
         <h1 class="hero-title">PhySim</h1>
         <p class="hero-lead">Explore {total} interactive simulations for HKDSE Physics and Junior Science. Experiment with mechanics, waves, electricity, astronomy and more — on computers, tablets and phones.</p>
         <div class="hero-stats stat-pills" id="hero-stats" aria-label="Simulation overview">
@@ -485,7 +485,7 @@ def home():
 </main>
 <footer class="site-footer">
   <div class="footer-inner">
-    <p class="footer-credit">SYSS Physics · Sing Yin Secondary School · 張仕 Mr. Cheung Shi</p>
+    <p class="footer-credit">SYSS Physics · Sing Yin Secondary School</p>
     <nav class="footer-links" aria-label="Other SYSS Physics platforms">
       <a href="https://syssch.github.io/">Home</a>
       <a href="https://syssch.github.io/physics/">DSE Practice</a>
