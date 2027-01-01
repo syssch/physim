@@ -79,48 +79,8 @@ HOME_EXTRA = """<link rel="stylesheet" href="assets/vendor/fonts/fonts.css">
   }
   .skip-link:focus { top: 64px; }
 
-  /* Hero */
-  .hero {
-    position: relative; overflow: hidden; color: #fff;
-    background: linear-gradient(135deg, var(--navy-950) 0%, var(--navy-900) 52%, var(--navy-800) 100%);
-  }
-  .hero-ornament {
-    position: absolute; right: -90px; top: -40px; width: 560px; height: 560px;
-    opacity: .55; pointer-events: none;
-  }
-  .hero-inner {
-    position: relative; z-index: 1;
-    max-width: 1152px; margin: 0 auto; padding: 44px 24px 42px;
-  }
-  .hero-eyebrow {
-    display: inline-flex; align-items: center; gap: 8px;
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
-    color: var(--gold);
-  }
-  .hero-eyebrow::before {
-    content: ''; width: 18px; height: 2px; border-radius: 2px; background: var(--gold);
-  }
-  .hero-title {
-    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-    font-size: clamp(2.25rem, 5vw, 3.5rem); font-weight: 800;
-    letter-spacing: -.03em; line-height: 1.08; margin: 14px 0 0;
-  }
-  .hero-title span { color: var(--blue-400); }
-  .hero-lead {
-    max-width: 680px; margin: 16px 0 0;
-    color: #dbeafe; font-size: clamp(.95rem, 1.8vw, 1.1rem); line-height: 1.65;
-  }
-  .stat-pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
-  .stat-pill {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 7px 14px; border-radius: 999px;
-    background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .18);
-    font-size: 13px; color: #e2e8f0;
-  }
-  .stat-pill strong { color: var(--gold); font-weight: 700; }
+  /* PhySim search box inside the canonical hero banner */
   .stat-pill .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #93c5fd; }
-  .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 30px; }
   .hero-search { position: relative; width: min(100%, 420px); }
   .hero-search svg {
     position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
@@ -133,14 +93,6 @@ HOME_EXTRA = """<link rel="stylesheet" href="assets/vendor/fonts/fonts.css">
   }
   .hero-search input::placeholder { color: #64748b; }
   .hero-search input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-  .hero-cta {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 12px 18px; border-radius: 12px; background: var(--blue-600); color: #fff;
-    font-size: 14px; font-weight: 600; text-decoration: none;
-    box-shadow: 0 8px 22px rgba(37, 99, 235, .35);
-    transition: background .15s ease, transform .15s ease;
-  }
-  .hero-cta:hover, .hero-cta:focus-visible { background: #1d4ed8; transform: translateY(-1px); }
 
   /* Sticky topic chips */
   .chips-nav {
@@ -184,8 +136,6 @@ HOME_EXTRA = """<link rel="stylesheet" href="assets/vendor/fonts/fonts.css">
 
   a:focus-visible, input:focus-visible { outline-offset: 2px; }
   @media (max-width: 640px) {
-    .hero-inner { padding: 32px 16px 30px; }
-    .hero-ornament { width: 360px; height: 360px; right: -130px; top: 40px; }
     .chips { padding: 10px 16px; }
     .footer-inner { padding: 22px 16px; }
   }
@@ -272,6 +222,174 @@ HOME_EXTRA = """<link rel="stylesheet" href="assets/vendor/fonts/fonts.css">
 @media print {
   .syss-bar { display: none; }
 }
+
+/* ---------- Canonical SYSS Physics hero banner (PhySim, PhO, IOAA) ---------- */
+.hero-banner {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0c1936 0%, #162c5c 58%, #17346c 100%) !important;
+  color: #f8fafc;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+.hero-banner .hero-ornament {
+  position: absolute;
+  right: -70px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 400px;
+  height: 400px;
+  opacity: 0.2;
+  pointer-events: none;
+}
+.hero-banner .header-inner,
+.hero-banner .hero-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 22px 20px 30px;
+}
+.hero-banner .hero-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(147, 197, 253, 0.16);
+}
+.hero-banner .hero-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffffff;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.hero-banner .hero-brand img {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.hero-banner .hero-brand small {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #93c5fd;
+}
+.hero-banner .hero-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  color: #fde68a;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.hero-banner .header-body {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.95fr);
+  gap: 24px 36px;
+  align-items: end;
+}
+.hero-banner .hero-eyebrow {
+  margin: 0 0 8px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fbbf24;
+}
+.hero-banner .hero-title {
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-size: clamp(30px, 4vw, 48px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+.hero-banner .hero-title span { color: #93c5fd; }
+.hero-banner .hero-desc,
+.hero-banner .hero-lead {
+  margin: 14px 0 0;
+  color: #cbd5e1;
+  font-size: 15px;
+  line-height: 1.62;
+  max-width: 56ch;
+}
+.hero-banner .hero-stats,
+.hero-banner .stat-pills {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hero-banner .hero-stat,
+.hero-banner .stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(147, 197, 253, 0.28);
+  color: #e2e8f0;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.hero-banner .hero-stat strong,
+.hero-banner .stat-pill strong {
+  color: #fbbf24;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+.hero-banner .hero-cta,
+.hero-banner .hero-cta-row > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: #2563eb;
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.6);
+  transition: background 0.16s ease;
+}
+.hero-banner .hero-cta:hover,
+.hero-banner .hero-cta-row > a:hover {
+  background: #1d4ed8;
+}
+.hero-banner .hero-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 0;
+}
+.hero-banner .hero-cta-row > a { margin-top: 0; }
+.hero-banner .hero-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 0;
+}
+@media (max-width: 820px) {
+  .hero-banner .header-body { grid-template-columns: 1fr; }
+  .hero-banner .hero-ornament { width: 300px; height: 300px; opacity: 0.14; }
+}
 </style>
 """
 
@@ -317,31 +435,40 @@ def home():
     </div>
   </div>
 <a class="skip-link" href="#sites">Skip to simulations</a>
-<header class="hero">
-  <svg class="hero-ornament" viewBox="0 0 560 560" fill="none" aria-hidden="true">
-    <circle cx="280" cy="280" r="235" stroke="#93C5FD" stroke-width="1.1"/>
-    <circle cx="280" cy="280" r="165" stroke="#60A5FA" stroke-width=".8" stroke-dasharray="4 7"/>
-    <ellipse cx="280" cy="280" rx="235" ry="92" stroke="#93C5FD" stroke-width="1.3" transform="rotate(32 280 280)"/>
-    <ellipse cx="280" cy="280" rx="235" ry="92" stroke="#93C5FD" stroke-width="1.3" transform="rotate(-32 280 280)"/>
-    <circle cx="280" cy="280" r="12" fill="#FBBF24"/>
-    <circle cx="453" cy="155" r="5" fill="#FFFFFF"/>
-    <circle cx="128" cy="390" r="3.5" fill="#FBBF24"/>
+<header class="hero hero-banner">
+  <svg class="hero-ornament" viewBox="0 0 400 400" fill="none" aria-hidden="true">
+    <circle cx="200" cy="200" r="168" stroke="#93C5FD" stroke-width="1.2"/>
+    <ellipse cx="200" cy="200" rx="168" ry="66" stroke="#93C5FD" stroke-width="1.4" transform="rotate(32 200 200)"/>
+    <ellipse cx="200" cy="200" rx="168" ry="66" stroke="#93C5FD" stroke-width="1.4" transform="rotate(-32 200 200)"/>
+    <circle cx="200" cy="200" r="10" fill="#FBBF24"/>
+    <circle cx="342" cy="112" r="5" fill="#FFFFFF"/>
   </svg>
   <div class="hero-inner">
-    <p class="hero-eyebrow">Sing Yin Secondary School · <span class="nowrap">張仕 Mr. Cheung Shi</span></p>
-    <h1 class="hero-title">PhySim <span>Physics Simulations</span></h1>
-    <p class="hero-lead">Explore {total} interactive simulations for HKDSE Physics and Junior Science. Experiment with mechanics, waves, electricity, astronomy and more — on computers, tablets and phones.</p>
-    <div class="stat-pills">
-      <span class="stat-pill"><strong>{total}</strong> simulations</span>
-      <span class="stat-pill"><strong>{topics}</strong> topics</span>
-      <span class="stat-pill"><span class="mono">HKDSE</span> Physics &amp; Junior Science</span>
+    <div class="hero-top-row">
+      <a href="./" class="brand hero-brand" id="brand-home">
+        <img src="favicon.svg" alt="" width="40" height="40">
+        <span>PhySim <small>/physim/</small></span>
+      </a>
+      <span class="hero-badge">{total} Interactive Simulations</span>
     </div>
-    <div class="hero-actions">
-      <div class="hero-search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-        <input id="q" type="search" placeholder="Search simulations…" aria-label="Search simulations" autocomplete="off">
+    <div class="header-body">
+      <div class="header-copy">
+        <p class="hero-eyebrow">Sing Yin Secondary School · <span class="nowrap">張仕 Mr. Cheung Shi</span></p>
+        <h1 class="hero-title">PhySim</h1>
+        <p class="hero-lead">Explore {total} interactive simulations for HKDSE Physics and Junior Science. Experiment with mechanics, waves, electricity, astronomy and more — on computers, tablets and phones.</p>
+        <div class="hero-stats stat-pills" id="hero-stats" aria-label="Simulation overview">
+          <span class="stat-pill"><strong>{total}</strong> simulations</span>
+          <span class="stat-pill"><strong>{topics}</strong> topics</span>
+          <span class="stat-pill"><span class="mono">HKDSE</span> Physics &amp; Junior Science</span>
+        </div>
+        <div class="hero-cta-row"><a class="hero-cta" href="#physics">Browse all simulations <span aria-hidden="true">↓</span></a></div>
       </div>
-      <a class="hero-cta" href="#physics">Browse all simulations <span aria-hidden="true">↓</span></a>
+      <div class="header-actions">
+        <div class="hero-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input id="q" type="search" placeholder="Search simulations…" aria-label="Search simulations" autocomplete="off">
+        </div>
+      </div>
     </div>
   </div>
 </header>
