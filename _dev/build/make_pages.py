@@ -224,6 +224,36 @@ HOME_EXTRA = """  <link href="https://fonts.googleapis.com/css2?family=Inter:wgh
 @media print {
   .syss-bar { display: none; }
 }
+/* ---------- Canonical SYSS Physics bottom bar (same style as top bar) ---------- */
+.syss-footer {
+  margin-top: auto;
+  background: #0b1b3a;
+  border-top: 1px solid rgba(147, 197, 253, 0.24);
+  color: #ffffff;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+.syss-footer-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  min-height: 52px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+}
+@media (max-width: 640px) {
+  .syss-footer-inner { padding: 0 12px; gap: 8px; flex-wrap: nowrap; }
+  .syss-footer .syss-bar-brand { font-size: 13px; gap: 7px; }
+  .syss-footer .syss-bar-dot { width: 8px; height: 8px; }
+  .syss-footer .syss-bar-links { min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .syss-footer .syss-bar-links::-webkit-scrollbar { display: none; }
+  .syss-footer .syss-bar-link { padding: 5px 9px; font-size: 12px; }
+}
+@media print {
+  .syss-footer { display: none; }
+}
 
 /* ---------- Canonical SYSS Physics hero banner (PhySim, PhO, IOAA) ---------- */
 .hero-banner {
@@ -483,17 +513,20 @@ def home():
 {chr(10).join(body)}
   <p id="none" class="hidden mt-10 text-center text-slate-500">No simulations match your search.</p>
 </main>
-<footer class="site-footer">
-  <div class="footer-inner">
-    <p class="footer-credit">SYSS Physics · Sing Yin Secondary School</p>
-    <nav class="footer-links" aria-label="Other SYSS Physics platforms">
-      <a href="https://syssch.github.io/">Home</a>
-      <a href="https://syssch.github.io/physics/">DSE Practice</a>
-      <a href="https://syssch.github.io/phyo/">PhO</a>
-      <a href="https://syssch.github.io/ioaa/">IOAA</a>
-    </nav>
-  </div>
-</footer>
+  <footer class="syss-footer">
+    <div class="syss-footer-inner">
+      <a class="syss-bar-brand" href="https://syssch.github.io/">
+        <span class="syss-bar-dot" aria-hidden="true"></span>SYSS Physics
+      </a>
+      <nav class="syss-bar-links" aria-label="SYSS Physics platforms">
+        <a class="syss-bar-link" href="https://syssch.github.io/">Home</a>
+        <a class="syss-bar-link" href="https://syssch.github.io/physics/">DSE Practice</a>
+        <a class="syss-bar-link is-active" aria-current="page" href="https://syssch.github.io/physim/">PhySim</a>
+        <a class="syss-bar-link" href="https://syssch.github.io/phyo/">PhO</a>
+        <a class="syss-bar-link" href="https://syssch.github.io/ioaa/">IOAA</a>
+      </nav>
+    </div>
+  </footer>
 <script>
 (function () {{
   var q = document.getElementById('q'), cards = [].slice.call(document.querySelectorAll('[data-search]'));
