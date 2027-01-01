@@ -16,7 +16,7 @@ FAVICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
            '<circle cx="32" cy="32" r="5" fill="#fbbf24"/></svg>')
 
 
-def head(title, root):
+def head(title, root, extra=''):
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,7 +34,7 @@ def head(title, root):
   .card img {{ transition: transform .25s ease; }}
   .chips::-webkit-scrollbar {{ display: none; }}
 </style>
-</head>
+{extra}</head>
 """
 
 
@@ -55,8 +55,177 @@ def card(sec, topic, slug, title):
       </a>"""
 
 
+HOME_EXTRA = """<link rel="stylesheet" href="assets/vendor/fonts/fonts.css">
+<meta name="theme-color" content="#0f2147">
+<style>
+  :root {
+    --navy-950: #0a1936;
+    --navy-900: #0f2147;
+    --navy-800: #18346e;
+    --blue-600: #2563eb;
+    --blue-400: #60a5fa;
+    --gold: #fbbf24;
+    --ink: #0f172a;
+    --muted: #475569;
+  }
+  body { background: #f8fafc; color: var(--ink); }
+  html { scroll-padding-top: 76px; }
+  .nowrap { white-space: nowrap; }
+  .skip-link {
+    position: absolute; left: 12px; top: -60px; z-index: 100;
+    padding: 10px 16px; border-radius: 10px; background: var(--gold);
+    color: var(--navy-950); font-weight: 700; text-decoration: none;
+    transition: top .15s ease;
+  }
+  .skip-link:focus { top: 12px; }
+
+  /* Hero + shared platform bar */
+  .hero {
+    position: relative; overflow: hidden; color: #fff;
+    background: linear-gradient(135deg, var(--navy-950) 0%, var(--navy-900) 52%, var(--navy-800) 100%);
+  }
+  .hero-ornament {
+    position: absolute; right: -90px; top: -40px; width: 560px; height: 560px;
+    opacity: .55; pointer-events: none;
+  }
+  .platform-bar {
+    position: relative; z-index: 2;
+    border-bottom: 1px solid rgba(255, 255, 255, .12);
+    background: rgba(10, 25, 54, .45);
+    backdrop-filter: blur(8px);
+  }
+  .platform-inner {
+    max-width: 1152px; margin: 0 auto; padding: 10px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .platform-brand {
+    display: flex; align-items: center; gap: 9px;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-weight: 800;
+    font-size: 15px; letter-spacing: -.01em; color: #fff; text-decoration: none; white-space: nowrap;
+  }
+  .platform-brand img { width: 28px; height: 28px; }
+  .platform-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .platform-link {
+    display: inline-block; padding: 6px 12px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; color: #cbd5e1; text-decoration: none;
+    transition: background .15s ease, color .15s ease;
+  }
+  .platform-link:hover, .platform-link:focus-visible { background: rgba(255, 255, 255, .12); color: #fff; }
+  .platform-link[aria-current="page"] {
+    background: var(--blue-600); color: #fff;
+    box-shadow: 0 2px 10px rgba(37, 99, 235, .45);
+  }
+  .hero-inner {
+    position: relative; z-index: 1;
+    max-width: 1152px; margin: 0 auto; padding: 44px 24px 42px;
+  }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--gold);
+  }
+  .hero-eyebrow::before {
+    content: ''; width: 18px; height: 2px; border-radius: 2px; background: var(--gold);
+  }
+  .hero-title {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: clamp(2.25rem, 5vw, 3.5rem); font-weight: 800;
+    letter-spacing: -.03em; line-height: 1.08; margin: 14px 0 0;
+  }
+  .hero-title span { color: var(--blue-400); }
+  .hero-lead {
+    max-width: 680px; margin: 16px 0 0;
+    color: #dbeafe; font-size: clamp(.95rem, 1.8vw, 1.1rem); line-height: 1.65;
+  }
+  .stat-pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+  .stat-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border-radius: 999px;
+    background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .18);
+    font-size: 13px; color: #e2e8f0;
+  }
+  .stat-pill strong { color: var(--gold); font-weight: 700; }
+  .stat-pill .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #93c5fd; }
+  .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 30px; }
+  .hero-search { position: relative; width: min(100%, 420px); }
+  .hero-search svg {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    width: 18px; height: 18px; color: var(--muted); pointer-events: none;
+  }
+  .hero-search input {
+    width: 100%; padding: 12px 16px 12px 42px; border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, .28); background: #fff; color: var(--ink);
+    font-size: 15px; box-shadow: 0 10px 26px rgba(2, 6, 23, .28);
+  }
+  .hero-search input::placeholder { color: #64748b; }
+  .hero-search input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .hero-cta {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 18px; border-radius: 12px; background: var(--blue-600); color: #fff;
+    font-size: 14px; font-weight: 600; text-decoration: none;
+    box-shadow: 0 8px 22px rgba(37, 99, 235, .35);
+    transition: background .15s ease, transform .15s ease;
+  }
+  .hero-cta:hover, .hero-cta:focus-visible { background: #1d4ed8; transform: translateY(-1px); }
+
+  /* Sticky topic chips */
+  .chips-nav {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(10, 25, 54, .96); backdrop-filter: blur(10px);
+    border-top: 1px solid rgba(255, 255, 255, .08);
+    border-bottom: 1px solid rgba(96, 165, 250, .25);
+  }
+  .chips {
+    max-width: 1152px; margin: 0 auto; padding: 10px 24px;
+    display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  }
+  .chips a {
+    flex: 0 0 auto; padding: 7px 14px; border-radius: 999px;
+    background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14);
+    color: #e2e8f0; font-size: 13px; font-weight: 500; white-space: nowrap; text-decoration: none;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+  }
+  .chips a:hover, .chips a:focus-visible {
+    background: rgba(96, 165, 250, .22); border-color: var(--blue-400); color: #fff;
+  }
+
+  main h2 { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; letter-spacing: -.02em; }
+  main h2 + span { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; }
+
+  /* Shared footer */
+  .site-footer {
+    background: var(--navy-950); color: #cbd5e1;
+    border-top: 3px solid var(--gold);
+  }
+  .footer-inner {
+    max-width: 1152px; margin: 0 auto; padding: 26px 24px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+  }
+  .footer-credit { font-size: 13px; }
+  .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+  .footer-links a {
+    font-size: 13px; font-weight: 500; color: #93c5fd; text-decoration: none;
+  }
+  .footer-links a:hover, .footer-links a:focus-visible { color: var(--gold); text-decoration: underline; }
+
+  a:focus-visible, input:focus-visible { outline-offset: 2px; }
+  @media (max-width: 640px) {
+    .platform-inner { flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 16px; }
+    .platform-links { gap: 2px; }
+    .platform-link { padding: 5px 10px; font-size: 12px; }
+    .hero-inner { padding: 32px 16px 30px; }
+    .hero-ornament { width: 360px; height: 360px; right: -130px; top: 40px; }
+    .chips { padding: 10px 16px; }
+    .footer-inner { padding: 22px 16px; }
+  }
+</style>
+"""
+
+
 def home():
     total = sum(len(t['sims']) for s in cfg['sections'] for t in s['topics'])
+    topics = sum(len(s['topics']) for s in cfg['sections'])
     chips, body = [], []
     for sec in cfg['sections']:
         body.append(f"""  <section id="{sec['id']}" class="mt-10 first:mt-6" data-section>
@@ -67,11 +236,11 @@ def home():
         for topic in sec['topics']:
             anchor = topic['id'] or sec['id']
             if topic['id']:
-                chips.append(f'<a href="#{anchor}" class="shrink-0 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-sm whitespace-nowrap">{topic["icon"]} {esc(topic["title"])}</a>')
+                chips.append(f'<a href="#{anchor}">{topic["icon"]} {esc(topic["title"])}</a>')
                 body.append(f"""    <div id="{anchor}" class="mt-6" data-topic>
       <h3 class="text-base sm:text-lg font-semibold text-slate-700 mb-3">{topic['icon']} {esc(topic['title'])}</h3>""")
             else:
-                chips.append(f'<a href="#{anchor}" class="shrink-0 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-sm whitespace-nowrap">{topic["icon"]} {esc(sec["title"])}</a>')
+                chips.append(f'<a href="#{anchor}">{topic["icon"]} {esc(sec["title"])}</a>')
                 body.append('    <div class="mt-4" data-topic>')
             body.append('    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">')
             for slug, title in topic['sims']:
@@ -79,34 +248,67 @@ def home():
             body.append('    </div>\n    </div>')
         body.append('  </section>')
 
-    page = head('PhySim · Physics Simulations', '') + f"""<body class="bg-slate-50 text-slate-800 min-h-screen">
-<header class="bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 text-white">
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-5 sm:pt-12">
-    <div class="flex items-center gap-3">
-      <img src="favicon.svg" alt="" width="44" height="44" class="w-11 h-11">
-      <div>
-        <h1 class="text-3xl sm:text-4xl font-bold tracking-tight">PhySim</h1>
-        <p class="text-blue-200 text-sm sm:text-base">Interactive physics simulations · Sing Yin Secondary School</p>
-      </div>
-    </div>
-    <p class="mt-5 max-w-2xl text-blue-100 text-sm sm:text-base">{total} simulations for HKDSE Physics and Junior Science. They work on computers, tablets and phones. Tap a card to open it.</p>
-    <div class="mt-5 relative max-w-md">
-      <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-      <input id="q" type="search" placeholder="Search simulations…" autocomplete="off" class="w-full pl-10 pr-4 py-2.5 rounded-xl text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-300">
+    page = head('PhySim · Physics Simulations', '', HOME_EXTRA) + f"""<body class="bg-slate-50 text-slate-800 min-h-screen">
+<a class="skip-link" href="#sites">Skip to simulations</a>
+<header class="hero">
+  <svg class="hero-ornament" viewBox="0 0 560 560" fill="none" aria-hidden="true">
+    <circle cx="280" cy="280" r="235" stroke="#93C5FD" stroke-width="1.1"/>
+    <circle cx="280" cy="280" r="165" stroke="#60A5FA" stroke-width=".8" stroke-dasharray="4 7"/>
+    <ellipse cx="280" cy="280" rx="235" ry="92" stroke="#93C5FD" stroke-width="1.3" transform="rotate(32 280 280)"/>
+    <ellipse cx="280" cy="280" rx="235" ry="92" stroke="#93C5FD" stroke-width="1.3" transform="rotate(-32 280 280)"/>
+    <circle cx="280" cy="280" r="12" fill="#FBBF24"/>
+    <circle cx="453" cy="155" r="5" fill="#FFFFFF"/>
+    <circle cx="128" cy="390" r="3.5" fill="#FBBF24"/>
+  </svg>
+  <div class="platform-bar">
+    <div class="platform-inner">
+      <a class="platform-brand" href="https://syssch.github.io/"><img src="favicon.svg" alt="" width="28" height="28">SYSS Physics</a>
+      <nav class="platform-links" aria-label="SYSS Physics platforms">
+        <a class="platform-link" href="https://syssch.github.io/">Home</a>
+        <a class="platform-link" href="https://syssch.github.io/physics/">Physics Practice</a>
+        <a class="platform-link" href="https://syssch.github.io/physim/" aria-current="page">PhySim</a>
+        <a class="platform-link" href="https://syssch.github.io/phyo/">PhO</a>
+        <a class="platform-link" href="https://syssch.github.io/ioaa/">IOAA</a>
+      </nav>
     </div>
   </div>
-  <nav class="sticky top-0 z-10 bg-blue-950/95 backdrop-blur">
-    <div class="chips max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex gap-2 overflow-x-auto" style="scrollbar-width:none">
-      {''.join(chips)}
+  <div class="hero-inner">
+    <p class="hero-eyebrow">Sing Yin Secondary School · <span class="nowrap">張仕 Mr. Cheung Shi</span></p>
+    <h1 class="hero-title">PhySim <span>Physics Simulations</span></h1>
+    <p class="hero-lead">Explore {total} interactive simulations for HKDSE Physics and Junior Science. Experiment with mechanics, waves, electricity, astronomy and more — on computers, tablets and phones.</p>
+    <div class="stat-pills">
+      <span class="stat-pill"><strong>{total}</strong> simulations</span>
+      <span class="stat-pill"><strong>{topics}</strong> topics</span>
+      <span class="stat-pill"><span class="mono">HKDSE</span> Physics &amp; Junior Science</span>
     </div>
-  </nav>
+    <div class="hero-actions">
+      <div class="hero-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="q" type="search" placeholder="Search simulations…" aria-label="Search simulations" autocomplete="off">
+      </div>
+      <a class="hero-cta" href="#physics">Browse all simulations <span aria-hidden="true">↓</span></a>
+    </div>
+  </div>
 </header>
-<main class="max-w-6xl mx-auto px-4 sm:px-6 pb-16">
+<nav class="chips-nav" aria-label="Simulation topics">
+  <div class="chips">
+    {''.join(chips)}
+  </div>
+</nav>
+<main id="sites" class="max-w-6xl mx-auto px-4 sm:px-6 pb-16">
 {chr(10).join(body)}
   <p id="none" class="hidden mt-10 text-center text-slate-500">No simulations match your search.</p>
 </main>
-<footer class="border-t border-slate-200 py-6 text-center text-xs text-slate-500">
-  Sing Yin Secondary School · Physics Department
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p class="footer-credit">SYSS Physics · Sing Yin Secondary School · 張仕 Mr. Cheung Shi</p>
+    <nav class="footer-links" aria-label="Other SYSS Physics platforms">
+      <a href="https://syssch.github.io/">Home</a>
+      <a href="https://syssch.github.io/physics/">Physics Practice</a>
+      <a href="https://syssch.github.io/phyo/">PhO</a>
+      <a href="https://syssch.github.io/ioaa/">IOAA</a>
+    </nav>
+  </div>
 </footer>
 <script>
 (function () {{
