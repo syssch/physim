@@ -422,6 +422,20 @@ HOME_EXTRA = """  <link href="https://fonts.googleapis.com/css2?family=Inter:wgh
   .hero-banner .header-body { grid-template-columns: 1fr; }
   .hero-banner .hero-ornament { width: 300px; height: 300px; opacity: 0.14; }
 }
+
+/* Bottom bar: school name only */
+.syss-footer {
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 600;
+}
+.syss-footer-inner {
+  justify-content: center;
+  padding: 0 20px;
+}
+@media (max-width: 640px) {
+  .syss-footer-inner { justify-content: center; padding: 0 12px; }
+}
 </style>
 """
 
@@ -513,19 +527,8 @@ def home():
 {chr(10).join(body)}
   <p id="none" class="hidden mt-10 text-center text-slate-500">No simulations match your search.</p>
 </main>
-  <footer class="syss-footer">
-    <div class="syss-footer-inner">
-      <a class="syss-bar-brand" href="https://syssch.github.io/">
-        <span class="syss-bar-dot" aria-hidden="true"></span>SYSS Physics
-      </a>
-      <nav class="syss-bar-links" aria-label="SYSS Physics platforms">
-        <a class="syss-bar-link" href="https://syssch.github.io/">Home</a>
-        <a class="syss-bar-link" href="https://syssch.github.io/physics/">DSE Practice</a>
-        <a class="syss-bar-link is-active" aria-current="page" href="https://syssch.github.io/physim/">PhySim</a>
-        <a class="syss-bar-link" href="https://syssch.github.io/phyo/">PhO</a>
-        <a class="syss-bar-link" href="https://syssch.github.io/ioaa/">IOAA</a>
-      </nav>
-    </div>
+    <footer class="syss-footer">
+    <div class="syss-footer-inner">Sing Yin Secondary School</div>
   </footer>
 <script>
 (function () {{
