@@ -449,7 +449,7 @@ def home():
     <div class="hero-top-row">
       <a href="./" class="brand hero-brand" id="brand-home">
         <img src="favicon.svg" alt="" width="40" height="40">
-        <span>PhySim <small>/physim/</small></span>
+        <span>PhySim</span>
       </a>
       <span class="hero-badge">{total} Interactive Simulations</span>
     </div>
